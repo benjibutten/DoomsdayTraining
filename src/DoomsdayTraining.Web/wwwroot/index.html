@@ -34,7 +34,11 @@
         <span class="dismiss">🗙</span>
     </div>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+    <script>
+        // Without this, Blazor follows the browser language and may load no Swedish month names.
+        Blazor.start({ applicationCulture: 'sv-SE' });
+    </script>
 </body>
 
 </html>
