@@ -2,17 +2,21 @@
   "name": "Doomsday-Algoritmen",
   "short_name": "Doomsday",
   "description": "Lär dig räkna ut vilken veckodag valfritt datum infaller på – helt i huvudet!",
-  "start_url": "./",
+  "lang": "sv",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#1a1a2e",
-  "theme_color": "#1a1a2e",
+  "background_color": "#f5f7fc",
+  "theme_color": "#394ec7",
   "prefer_related_applications": false,
   "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
     {
       "src": "icon-512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
