@@ -15,7 +15,7 @@
             <h2>Vilka moment behöver du öva mer på?</h2>
             <p>Med historik får du förslag utifrån dina svar i lektionerna och de fria övningarna.</p>
             <p>Appen sparar tidpunkt, övning, moment, rätt eller fel och stöd på servern.
-                För kursen sparas även frågans id. I kursen och Flashcards mäts svarstiden.
+                För kursen sparas även frågans id. I kursen, Flashcards och Snabbövning mäts svarstiden.
                 Egna datum i simulatorn sparas inte.</p>
             <p>Historiken hör till den här installationen via ett slumpmässigt id.
                 Du kan radera den härifrån. Om du tar bort appens lokala data förlorar du kopplingen till historiken.</p>
@@ -57,6 +57,7 @@
             <section class="panel">
                 <h2>Rätt utan stöd</h2>
                 <p>Rätt svar i simulatorn, på lättaste nivån i Speed Run och med ledtråd räknas som svar med stöd.</p>
+                <p>Mediantiden visar hur snabbt du brukar svara när du svarar rätt utan stöd. Den mäts i kursen, Flashcards och Snabbövning.</p>
                 @foreach (var lesson in Course.Lessons)
                 {
                     var attempts = recent.Where(a => a.Topic == lesson.Topic).ToArray();
@@ -67,7 +68,10 @@
                         <span>@lesson.Title</span>
                         <span>@independent av @attempts.Length</span>
                         <progress value="@independent" max="@attempts.Length" aria-label="Rätt utan stöd"></progress>
-                        <small>@assisted rätt med stöd · @attempts.Count(a => !a.Correct) fel</small>
+                        <small>
+                            @assisted rätt med stöd · @attempts.Count(a => !a.Correct) fel
+                            @if (TrainingHistory.MedianSeconds(attempts) is double median) { <text>· mediantid @median.ToString("0") s</text> }
+                        </small>
                     </a>
                 }
             </section>

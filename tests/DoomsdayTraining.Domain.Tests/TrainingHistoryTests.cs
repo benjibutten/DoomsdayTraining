@@ -48,6 +48,23 @@ public class TrainingHistoryTests
     }
 
     [Fact]
+    public void MedianSeconds_ShouldIgnoreWrongAssistedAndUntimedAnswers_WhenHistoryIsMixed()
+    {
+        Attempt[] history =
+        [
+            Answer(1, Topic.Year, true) with { Seconds = 10 },
+            Answer(2, Topic.Year, true) with { Seconds = 20 },
+            Answer(3, Topic.Year, false) with { Seconds = 1 },
+            Answer(4, Topic.Year, true, assisted: true) with { Seconds = 2 },
+            Answer(5, Topic.Year, true)
+        ];
+
+        TrainingHistory.MedianSeconds(history).Should().Be(15);
+        TrainingHistory.MedianSeconds(history[..1]).Should().Be(10);
+        TrainingHistory.MedianSeconds(history[2..]).Should().BeNull();
+    }
+
+    [Fact]
     public void EveryCourseQuestionMapsToItsLesson()
     {
         Assert.Equal(Course.Lessons.Length, Enum.GetValues<Topic>().Length);

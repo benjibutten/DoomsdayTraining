@@ -44,4 +44,15 @@ public static class TrainingHistory
             .Take(5).Where(a => !a.Independent).Select(a => a.QuestionId).ToHashSet();
         return Course.For(topic).Questions.OrderByDescending(q => missed.Contains(q.Id)).ToArray();
     }
+
+    /// <summary>
+    /// Returns the median time of the timed answers that were correct without help, or null if there are none.
+    /// </summary>
+    public static double? MedianSeconds(IEnumerable<Attempt> attempts)
+    {
+        var seconds = attempts.Where(a => a.Independent && a.Seconds is not null)
+            .Select(a => a.Seconds!.Value).Order().ToArray();
+        if (seconds.Length == 0) return null;
+        return (seconds[(seconds.Length - 1) / 2] + seconds[seconds.Length / 2]) / 2.0;
+    }
 }
