@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/DoomsdayTraining.Api/DoomsdayTraining.Api.csproj" />
     <Project Path="src/DoomsdayTraining.Domain/DoomsdayTraining.Domain.csproj" />
     <Project Path="src/DoomsdayTraining.Web/DoomsdayTraining.Web.csproj" />
   </Folder>
