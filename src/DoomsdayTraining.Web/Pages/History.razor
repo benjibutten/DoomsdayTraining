@@ -45,7 +45,7 @@
             <p>Visar de senaste @recent.Length svaren (högst 200) från @days @(days == 1 ? "träningsdag" : "träningsdagar").</p>
             @if (Log.Suggested is Topic topic)
             {
-                var lesson = Course.Lessons[(int)topic];
+                var lesson = Course.For(topic);
                 var attempts = recent.Where(a => a.Topic == topic).Take(5).ToArray();
                 <section class="panel focus">
                     <h2>Rekommenderad lektion · @lesson.Title</h2>
@@ -57,15 +57,17 @@
             <section class="panel">
                 <h2>Rätt utan stöd</h2>
                 <p>Rätt svar i simulatorn, på lättaste nivån i Speed Run och med ledtråd räknas som svar med stöd.</p>
-                @foreach (var group in recent.GroupBy(a => a.Topic).OrderBy(g => g.Key))
+                @foreach (var lesson in Course.Lessons)
                 {
-                    int independent = group.Count(a => a.Independent);
-                    int assisted = group.Count(a => a.Assisted && a.Correct);
-                    <a class="topic" href="@($"/?focus={(int)group.Key}")">
-                        <span>@Course.Lessons[(int)group.Key].Title</span>
-                        <span>@independent av @group.Count()</span>
-                        <progress value="@independent" max="@group.Count()" aria-label="Rätt utan stöd"></progress>
-                        <small>@assisted rätt med stöd · @group.Count(a => !a.Correct) fel</small>
+                    var attempts = recent.Where(a => a.Topic == lesson.Topic).ToArray();
+                    if (attempts.Length == 0) continue;
+                    int independent = attempts.Count(a => a.Independent);
+                    int assisted = attempts.Count(a => a.Assisted && a.Correct);
+                    <a class="topic" href="@($"/?focus={(int)lesson.Topic}")">
+                        <span>@lesson.Title</span>
+                        <span>@independent av @attempts.Length</span>
+                        <progress value="@independent" max="@attempts.Length" aria-label="Rätt utan stöd"></progress>
+                        <small>@assisted rätt med stöd · @attempts.Count(a => !a.Correct) fel</small>
                     </a>
                 }
             </section>

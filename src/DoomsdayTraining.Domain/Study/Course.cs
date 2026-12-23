@@ -3,12 +3,18 @@ using DoomsdayTraining.Domain.Services;
 
 namespace DoomsdayTraining.Domain.Study;
 
-public record Lesson(string Title, string Introduction, string Reading, Question[] Questions);
+public record Lesson(Topic Topic, string Title, string Introduction, string Reading, Question[] Questions);
 
 public record Question(
     string Id, string Prompt, string Context, string Hint, string Explanation,
-    int Answer, int[] Options, bool IsWeekday = false, DateOnly? Date = null)
+    int Answer, int[] Options, bool IsWeekday = false, DateOnly? Date = null, Func<Question>? Variation = null)
 {
+    /// <summary>
+    /// Returns the same exercise with new numbers. The <see cref="Id"/> is kept so that progress carries over.
+    /// Questions about fixed facts return themselves.
+    /// </summary>
+    public Question Fresh() => Variation is null ? this : Variation() with { Id = Id };
+
     public string Label(int value) => IsWeekday ? ((Weekday)value).ToString() : value.ToString();
 }
 
@@ -20,33 +26,70 @@ public static class Course
 
     public static readonly Lesson[] Lessons =
     [
-        new("Räkna dagar", "Utgå från en dag du känner till. Flytta ett steg för varje dag framåt eller bakåt.", "learn/final-step",
-            [Count(2024, 4, 6), Count(2025, 6, 5), Count(2026, 8, 15), Count(2023, 10, 19), Count(2024, 12, 4)]),
-        new("Jämna månader", "4 april, 6 juni, 8 augusti, 10 oktober och 12 december infaller på samma veckodag inom ett år. Den kallas årets Doomsday.", Months,
+        new(Topic.Counting, "Räkna dagar", "Utgå från en dag du känner till. Flytta ett steg för varje dag framåt eller bakåt.", "learn/final-step",
+            [Count(new(2024, 4, 6)), Count(new(2025, 6, 5)), Count(new(2026, 8, 15)), Count(new(2023, 10, 19)), Count(new(2024, 12, 4))]),
+        new(Topic.EvenMonths, "Jämna månader", "4 april, 6 juni, 8 augusti, 10 oktober och 12 december infaller på samma veckodag inom ett år. Den kallas årets Doomsday.", Months,
             [Month(4), Month(8), Month(12), Month(6), Month(10)]),
-        new("Udda månader", "Minns ”9 till 5 på 7-Eleven”. Byt plats på dag och månad i varje par. 9 maj blir 5 september och 7 november blir 11 juli.", Months,
+        new(Topic.OddMonths, "Udda månader", "Minns ”9 till 5 på 7-Eleven”. Byt plats på dag och månad i varje par. 9 maj blir 5 september och 7 november blir 11 juli.", Months,
             [Month(5), Month(11), Month(9), Month(7)]),
-        new("Januari till mars", "Börja på 3 januari och sista februari. Vid skottår blir det 4 januari och 29 februari. En vecka efter sista februari är det alltid 7 mars.", Months,
+        new(Topic.Winter, "Januari till mars", "Börja på 3 januari och sista februari. Vid skottår blir det 4 januari och 29 februari. En vecka efter sista februari är det alltid 7 mars.", Months,
             [Month(1), Month(2, true), Month(3), Month(1, true), Month(2)]),
-        new("Sekelankare", "Börja med veckodagen för seklets första år. Minns FrOTS från 1800 och framåt – fredag, onsdag, tisdag, söndag.", "learn/century-anchor",
+        new(Topic.ThisYear, "Datum i år", $"Doomsday {ThisYear} är en {Lower(YearDoomsdayCalculator.Calculate(ThisYear))}. Den gäller hela året, så lär dig den utantill. Hitta ett känt datum i månaden och räkna därifrån.", Months,
+            [DoomsdayNow(), Now(12, 24), Now(5, 17), Now(9, 3), Now(2, 14)]),
+        new(Topic.Century, "Sekelankare", "Börja med veckodagen för seklets första år. Minns FrOTS från 1800 och framåt – fredag, onsdag, tisdag, söndag.", "learn/century-anchor",
             [Century(2026), Century(1987), Century(2150), Century(1842)]),
-        new("Tolvor och rester", "Ta årets två sista siffror. Räkna hela tolvor, det som blir över och hela fyror i resten. De tre talen ger antalet steg från sekelankaret.", Years,
+        new(Topic.Parts, "Tolvor och rester", "Ta årets två sista siffror. Räkna hela tolvor, det som blir över och hela fyror i resten. De tre talen ger antalet steg från sekelankaret.", Years,
             [Split(2029, 0), Split(2029, 1), Split(2029, 2), Split(1987, 1), Split(1958, 2)]),
-        new("Årets Doomsday", "Lägg tolvor, rest och extra skottdagar till sekelankaret. Stryk hela veckor. Söndag har nummer 0, måndag 1 och så vidare till lördag 6.", Years,
+        new(Topic.Year, "Årets Doomsday", "Lägg tolvor, rest och extra skottdagar till sekelankaret. Stryk hela veckor. Söndag har nummer 0, måndag 1 och så vidare till lördag 6.", Years,
             [Year(2024), Year(2029), Year(1987), Year(1958), Year(2119)]),
-        new("Hela datum", "Hitta sekelankaret och räkna ut årets Doomsday. Välj ett känt datum i månaden och räkna därifrån.", "learn/overview",
-            [Full(2024, 6, 8), Full(1987, 3, 23), Full(2000, 2, 27), Full(1900, 1, 16), Full(1867, 7, 10)])
+        new(Topic.FullDate, "Hela datum", "Hitta sekelankaret och räkna ut årets Doomsday. Välj ett känt datum i månaden och räkna därifrån.", "learn/overview",
+            [Full(new(2024, 6, 8)), Full(new(1987, 3, 23)), Full(new(2000, 2, 27)), Full(new(1900, 1, 16)), Full(new(1867, 7, 10))])
     ];
 
-    private static Question Count(int year, int month, int day)
+    private static int ThisYear => DateTime.Today.Year;
+
+    public static Lesson For(Topic topic) => Lessons.Single(lesson => lesson.Topic == topic);
+
+    private static Question Count(DateOnly date)
     {
-        var date = new DateOnly(year, month, day);
         var result = DoomsdayAlgorithm.Calculate(date);
-        var start = result.MonthDoomsdayDate.Day;
-        var name = MonthName(month);
-        return new($"count-{date:yyyyMMdd}", $"Vilken veckodag är {day} {name}?",
-            $"Den {start} {name} {year} är en {Lower(result.YearDoomsday)}.",
-            CountingHint(result), CountExplanation(result), (int)result.Weekday, Weekdays, true, date);
+        return new($"count-{date:yyyyMMdd}", $"Vilken veckodag är {DayMonth(date)}?",
+            $"Den {DayMonth(result.MonthDoomsdayDate)} {date.Year} är en {Lower(result.YearDoomsday)}.",
+            CountingHint(result), CountExplanation(result), (int)result.Weekday, Weekdays, true, date,
+            () => Count(DateToCount(2000, 2099)));
+    }
+
+    private static Question DoomsdayNow()
+    {
+        var doomsday = YearDoomsdayCalculator.Calculate(ThisYear);
+        return new("now-doomsday", $"Vilken veckodag är Doomsday {ThisYear}?",
+            "Den veckodagen delar årets alla kända datum.",
+            "Slå upp 12 december i en kalender. Doomsday är samma veckodag.",
+            $"Doomsday {ThisYear} är en {Lower(doomsday)}. Då är även 4 april, 6 juni och 12 december en {Lower(doomsday)}.",
+            (int)doomsday, Weekdays, true);
+    }
+
+    private static Question Now(int month, int day) => Now(new DateOnly(ThisYear, month, day));
+
+    private static Question Now(DateOnly date)
+    {
+        var result = DoomsdayAlgorithm.Calculate(date);
+        return new($"now-{date.Month}", $"Vilken veckodag är {DayMonth(date)} i år?",
+            $"Utgå från Doomsday {date.Year}.",
+            $"Doomsday {date.Year} är en {Lower(result.YearDoomsday)}. Börja på {DayMonth(result.MonthDoomsdayDate)}.",
+            CountExplanation(result), (int)result.Weekday, Weekdays, true, date,
+            () => Now(DateToCount(ThisYear, ThisYear)));
+    }
+
+    private static DateOnly DateToCount(int minYear, int maxYear)
+    {
+        while (true)
+        {
+            var date = RandomDateGenerator.Generate(minYear, maxYear);
+            // The known date itself leaves nothing to count.
+            if (date.Day != MonthDoomsdayProvider.GetDoomsdayForMonth(date.Month, DateTime.IsLeapYear(date.Year)))
+                return date;
+        }
     }
 
     private static Question Month(int month, bool leap = false)
@@ -81,45 +124,62 @@ public static class Course
         return new($"century-{year}", $"Vilket sekelankare har år {year}?",
             $"Året hör till {start}-talet.", "Räkna från 1800-talet med FrOTS. Varje bokstav står för en veckodag.",
             $"{start}-talet har {Lower(anchor)} som ankare. Det är dag {(int)anchor} när söndag räknas som 0.",
-            (int)anchor, Weekdays, true);
+            (int)anchor, Weekdays, true, Variation: () => Century(Random.Shared.Next(start, start + 100)));
     }
 
     private static Question Split(int year, int part)
     {
         var (blocks, rest, extra, _) = YearDoomsdayCalculator.GetComponents(year, CenturyAnchorCalculator.Calculate(year));
         var last = year % 100;
+        var century = year - last;
+        // Years with at least one whole twelve, so that there is something to split.
+        Question Another() => Split(Random.Shared.Next(century + 12, century + 100), part);
         var context = $"Använd de två sista siffrorna i {year}.";
         return part switch
         {
             0 => new($"blocks-{year}", $"Hur många hela tolvor ryms i {last}?", context,
                 "Räkna uppåt med 12 i taget tills nästa tolva blir för stor.",
-                $"{blocks} × 12 = {blocks * 12}. Nästa tolva ger {(blocks + 1) * 12}, som är för mycket.", blocks, [1, 2, 3, 4]),
+                $"{blocks} × 12 = {blocks * 12}. Nästa tolva ger {(blocks + 1) * 12}, som är för mycket.", blocks, OptionsAround(blocks, 8, last), Variation: Another),
             1 => new($"rest-{year}", $"Vad blir resten när du delar {last} med 12?", context,
-                $"Det ryms {blocks} hela tolvor. Dra bort {blocks} × 12 från {last}.",
-                $"{last} − {blocks} × 12 = {rest}. Varje år som blir över ger ett steg framåt.", rest, [2, 3, 4, 5, 6]),
+                $"Antalet hela tolvor är {blocks}. Dra bort {blocks} × 12 från {last}.",
+                $"{last} − {blocks} × 12 = {rest}. Varje år som blir över ger ett steg framåt.", rest, OptionsAround(rest, 11, last), Variation: Another),
             _ => new($"extra-{year}", $"Hur många hela fyror ryms i resten {rest}?",
-                $"{last} ger {blocks} hela tolvor och {rest} år över.", "Varje hel grupp om fyra år ger ett extra steg för skottdagen.",
-                $"{rest} = {extra} × 4 + {rest % 4}. Lägg till {extra} extra steg utöver tolvorna och resten.", extra, [0, 1, 2])
+                $"{last} = {blocks} × 12 + {rest}.", "Varje hel grupp om fyra år ger ett extra steg för skottdagen.",
+                $"{rest} = {extra} × 4 + {rest % 4}. Lägg till {extra} extra steg utöver tolvorna och resten.", extra, [0, 1, 2], Variation: Another)
         };
     }
+
+    /// <summary>
+    /// Returns five consecutive options between 0 and <paramref name="max"/> that include the answer.
+    /// The position of the answer varies with <paramref name="seed"/> so that it gives nothing away.
+    /// </summary>
+    private static int[] OptionsAround(int answer, int max, int seed) =>
+        Enumerable.Range(Math.Clamp(answer - seed % 5, 0, max - 4), 5).ToArray();
 
     private static Question Year(int year)
     {
         var anchor = CenturyAnchorCalculator.Calculate(year);
+        var century = year / 100 * 100;
         return new($"year-{year}", $"Vilken veckodag är Doomsday {year}?",
             $"Börja på {Lower(anchor)} ({(int)anchor}). Använd de två sista siffrorna, {year % 100}.",
-            YearHint(year), YearExplanation(year), (int)YearDoomsdayCalculator.Calculate(year, anchor), Weekdays, true);
+            YearHint(year), YearExplanation(year), (int)YearDoomsdayCalculator.Calculate(year, anchor), Weekdays, true,
+            Variation: () => Year(Random.Shared.Next(century, century + 100)));
     }
 
-    private static Question Full(int year, int month, int day)
+    private static Question Full(DateOnly date)
     {
-        var date = new DateOnly(year, month, day);
+        var (year, month, _) = date;
+        var century = year / 100 * 100;
         var result = DoomsdayAlgorithm.Calculate(date);
         var leap = month <= 2 ? (result.IsLeapYear ? "Det är skottår. " : "Det är ett vanligt år. ") : "";
-        return new($"full-{date:yyyyMMdd}", $"Vilken veckodag är {day} {MonthName(month)} {year}?",
+        return new($"full-{date:yyyyMMdd}", $"Vilken veckodag är {DayMonth(date)} {year}?",
             "Räkna i huvudet från seklet hela vägen till dagen.",
-            $"Utgå från {Lower(result.CenturyAnchor)}. {YearHint(year)} {leap}Använd sedan {result.MonthDoomsdayDate.Day} {MonthName(month)}.",
-            $"{YearExplanation(year)} {leap}{CountExplanation(result)}", (int)result.Weekday, Weekdays, true, date);
+            $"Utgå från {Lower(result.CenturyAnchor)}. {YearHint(year)} {leap}Använd sedan {DayMonth(result.MonthDoomsdayDate)}.",
+            $"{YearExplanation(year)} {leap}{CountExplanation(result)}", (int)result.Weekday, Weekdays, true, date,
+            // January and February stay put to keep practising the leap year exception.
+            () => Full(month <= 2
+                ? RandomDateGenerator.GenerateForMonth(month, century, century + 99)
+                : RandomDateGenerator.GenerateForCentury(century)));
     }
 
     private static string YearHint(int year)
@@ -135,7 +195,7 @@ public static class Course
         var sum = (int)anchor + blocks + rest + extra;
         var reduced = sum < 7 ? "" : $" − {sum / 7 * 7} = {(int)day}";
         return $"{year / 100 * 100}-talet ger {Lower(anchor)} ({(int)anchor}). {year % 100} ÷ 12 ger {blocks} i kvot och {rest} i rest. " +
-            $"Resten innehåller {extra} hela fyror. {(int)anchor} + {blocks} + {rest} + {extra} = {sum}." +
+            $"Resten ger {extra} extra steg för skottdagar. {(int)anchor} + {blocks} + {rest} + {extra} = {sum}." +
             $" Då får du {sum}{reduced}, alltså {Lower(day)}.";
     }
 

@@ -30,7 +30,7 @@
                     <p>Du klarade <strong>@(_round.Length - _retry.Count) av @_round.Length</strong> utan ledtråd.</p>
                     @if (_retry.Count > 0)
                     {
-                        <p>Du får en ny chans på frågorna där du tog hjälp eller svarade fel.</p>
+                        <p>Öva en gång till på det du missade eller tog hjälp med. I räknefrågorna får du nya tal.</p>
                         <button class="primary" @onclick="Retry">Öva igen (@_retry.Count) <MudIcon Icon="@Icons.Material.Filled.Replay" /></button>
                     }
                     else if (Due.Length > 0)
@@ -71,7 +71,7 @@
                         @foreach (var value in q.Options)
                         {
                             <button disabled="@(_answer is not null)" class="@AnswerClass(q, value)" @onclick="() => Answer(value)">
-                                @if (q.IsWeekday && (_index >= 4 || _review)) { <small>@value</small> }
+                                @if (q.IsWeekday && (_review || UsesDayNumbers)) { <small>@value</small> }
                                 @q.Label(value)
                             </button>
                         }
@@ -93,7 +93,7 @@
                         <div class="feedback @(correct ? "positive" : "correction")" role="status">
                             <strong>@(correct ? _hint ? "Rätt med ledtråd" : "Rätt!" : $"Rätt svar är {q.Label(q.Answer)}.")</strong>
                             <p>@q.Explanation</p>
-                            @if (!correct || _hint) { <p>Du får öva på den här frågan igen.</p> }
+                            @if (!correct || _hint) { <p>Du får öva på det här igen.</p> }
                         </div>
                         <div class="actions">
                             <button class="primary" @ref="_next" @onclick="Next">
@@ -141,7 +141,7 @@
             @if (History.Suggested is Topic suggested)
             {
                 <button class="review panel" @onclick="() => FocusTopic(suggested)">
-                    <MudIcon Icon="@Icons.Material.Outlined.Insights" />Rekommenderat · @Course.Lessons[(int)suggested].Title
+                    <MudIcon Icon="@Icons.Material.Outlined.Insights" />Rekommenderat · @Course.For(suggested).Title
                 </button>
             }
             <div class="storage">
@@ -161,10 +161,15 @@
     private int Completed => Course.Lessons.Count(l => l.Questions.All(Progress.Learned));
     private Lesson Lesson => Course.Lessons[_index];
     private string BannerText => _review ? "Försök plocka fram regeln ur minnet innan du tar en ledtråd."
-        : _index == 0 ? Lesson.Introduction
-        : _index <= 3 ? "Lär dig vilka datum som har samma veckodag inom ett år."
-        : _index < 7 ? "Hitta veckodagen som årets alla referensdatum delar."
-        : "Använd hela metoden för att räkna ut veckodagen själv.";
+        : Lesson.Topic switch
+        {
+            Topic.Counting => Lesson.Introduction,
+            Topic.EvenMonths or Topic.OddMonths or Topic.Winter => "Lär dig vilka datum som har samma veckodag inom ett år.",
+            Topic.ThisYear => "Räkna ut veckodagen för vilket datum som helst i år.",
+            Topic.FullDate => "Använd hela metoden för att räkna ut veckodagen själv.",
+            _ => "Hitta veckodagen som årets alla referensdatum delar."
+        };
+    private bool UsesDayNumbers => Lesson.Topic is Topic.Century or Topic.Parts or Topic.Year or Topic.FullDate;
 
     [SupplyParameterFromQuery(Name = "focus")] public int? Focus { get; set; }
     private long _started;
@@ -180,9 +185,9 @@
     {
         await Store.Load();
         _index = Progress.NextLesson();
-        if (Focus is int selected && selected >= 0 && selected < Course.Lessons.Length)
+        if (Focus is int selected && Enum.IsDefined((Topic)selected))
             FocusTopic((Topic)selected);
-        else if (Progress.CurrentLesson is null && Due.Length > 0)
+        else if (Progress.CurrentTopic is null && Due.Length > 0)
             ReviewDue();
         else
             StartLesson();
@@ -192,7 +197,7 @@
     private async Task Choose(int index)
     {
         _index = index;
-        Progress.CurrentLesson = index;
+        Progress.CurrentTopic = Lesson.Topic;
         StartLesson();
         await Store.Save();
     }
@@ -205,7 +210,7 @@
 
     private void FocusTopic(Topic topic)
     {
-        _index = (int)topic;
+        _index = Array.IndexOf(Course.Lessons, Course.For(topic));
         Start(TrainingHistory.Focus(topic, History.Recent), review: false);
     }
 
@@ -214,7 +219,7 @@
 
     private void Start(Question[] questions, bool review)
     {
-        _round = questions;
+        _round = questions.Select(Progress.Present).ToArray();
         _review = review;
         _retry.Clear();
         _started = Environment.TickCount64;
@@ -248,7 +253,7 @@
         Progress.Record(q, independent, Today);
         History.Record(TrainingHistory.ForQuestion(q), _review ? Activity.Review : Activity.Lesson,
             value == q.Answer, _hint, q.Id, (Environment.TickCount64 - _started) / 1000d);
-        Progress.CurrentLesson = _review || _position + 1 == _round.Length ? null : _index;
+        Progress.CurrentTopic = _review || _position + 1 == _round.Length ? null : Lesson.Topic;
         _moveFocus = true;
         await Store.Save();
     }

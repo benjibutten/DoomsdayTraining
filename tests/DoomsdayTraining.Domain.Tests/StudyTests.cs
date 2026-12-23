@@ -79,9 +79,9 @@ public class StudyTests
         var progress = new StudyProgress();
         foreach (var question in Course.Lessons[0].Questions) progress.Record(question, true, Today);
         Assert.Equal(1, progress.NextLesson());
-        progress.CurrentLesson = 5;
-        Assert.Equal(5, progress.NextLesson());
-        progress.CurrentLesson = -2;
+        progress.CurrentTopic = Topic.Parts;
+        Assert.Equal(Topic.Parts, Course.Lessons[progress.NextLesson()].Topic);
+        progress.CurrentTopic = (Topic)(-2);
         Assert.Equal(1, progress.NextLesson());
     }
 
@@ -120,5 +120,72 @@ public class StudyTests
 
         explanation.Should().Contain(jump).And.Contain(steps);
         explanation.Should().EndWith($"{((Weekday)date.DayOfWeek).ToString().ToLowerInvariant()}.");
+    }
+
+    [Fact]
+    public void Fresh_ShouldKeepIdAndStayAnswerable_WhenNumbersChange()
+    {
+        foreach (var original in Course.Lessons.SelectMany(l => l.Questions))
+        {
+            var question = original;
+            for (var i = 0; i < 300; i++)
+            {
+                question = question.Fresh();
+                question.Id.Should().Be(original.Id);
+                question.Options.Should().Contain(question.Answer).And.OnlyHaveUniqueItems();
+                if (question.Date is DateOnly date)
+                    question.Answer.Should().Be((int)date.DayOfWeek, "{0} should match the calendar", date);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(Topic.Counting)]
+    [InlineData(Topic.Parts)]
+    [InlineData(Topic.Year)]
+    [InlineData(Topic.FullDate)]
+    public void Fresh_ShouldChangeTheNumbers_WhenQuestionIsACalculation(Topic topic)
+    {
+        foreach (var question in Course.For(topic).Questions)
+            Enumerable.Range(0, 50).Select(_ => question.Fresh().Context + question.Fresh().Prompt)
+                .Distinct().Should().HaveCountGreaterThan(5);
+    }
+
+    [Theory]
+    [InlineData(Topic.EvenMonths)]
+    [InlineData(Topic.OddMonths)]
+    [InlineData(Topic.Winter)]
+    public void Fresh_ShouldReturnSameQuestion_WhenAnswerIsAFact(Topic topic)
+    {
+        foreach (var question in Course.For(topic).Questions)
+            question.Fresh().Should().BeSameAs(question);
+    }
+
+    [Fact]
+    public void Fresh_ShouldKeepTheSameAnchor_WhenQuestionIsAboutACentury()
+    {
+        foreach (var question in Course.For(Topic.Century).Questions)
+            Enumerable.Range(0, 50).Select(_ => question.Fresh().Answer).Should().AllBeEquivalentTo(question.Answer);
+    }
+
+    [Fact]
+    public void ThisYearLesson_ShouldOnlyAskAboutTheCurrentYear_WhenNumbersChange()
+    {
+        var dates = Course.For(Topic.ThisYear).Questions.Where(q => q.Date is not null)
+            .SelectMany(q => Enumerable.Range(0, 50).Select(_ => q.Fresh().Date!.Value));
+
+        dates.Should().OnlyContain(date => date.Year == DateTime.Today.Year);
+    }
+
+    [Fact]
+    public void Present_ShouldUseNewNumbers_WhenQuestionHasBeenAnsweredBefore()
+    {
+        var _sut = new StudyProgress();
+        _sut.Present(First).Should().BeSameAs(First);
+
+        _sut.Record(First, false, Today);
+
+        _sut.Present(First).Should().NotBeSameAs(First);
+        _sut.Present(First).Id.Should().Be(First.Id);
     }
 }

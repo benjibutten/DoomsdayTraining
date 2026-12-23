@@ -2,8 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace DoomsdayTraining.Domain.Study;
 
-// Persisted values, in lesson order. Keep the numbers stable across versions.
-public enum Topic { Counting, EvenMonths, OddMonths, Winter, Century, Parts, Year, FullDate }
+// Persisted values. Keep the numbers stable across versions and add new topics last.
+// The lesson order is defined by Course.Lessons.
+public enum Topic { Counting, EvenMonths, OddMonths, Winter, Century, Parts, Year, FullDate, ThisYear }
 public enum Activity { Lesson, Review, Flashcards, Steps, Guided, Months, Timed, SpeedRun }
 
 public record Attempt(Guid Id, long Time, Topic Topic, Activity Activity, bool Correct,
@@ -21,7 +22,7 @@ public static class TrainingHistory
         month % 2 == 0 ? Topic.EvenMonths : Topic.OddMonths;
 
     public static Topic ForQuestion(Question question) =>
-        (Topic)Array.FindIndex(Course.Lessons, lesson => lesson.Questions.Contains(question));
+        Course.Lessons.Single(lesson => lesson.Questions.Any(q => q.Id == question.Id)).Topic;
 
     // The latest five attempts per topic matter here. A single miss is
     // already handled by normal review, repeated difficulty merits a lesson.
@@ -30,7 +31,9 @@ public static class TrainingHistory
         .GroupBy(a => a.Topic)
         .Select(group => group.Take(5).ToArray())
         .Where(recent => recent.Count(a => !a.Independent) >= 2 && !recent.Take(2).All(a => a.Independent))
-        .OrderByDescending(recent => recent.Count(a => !a.Independent))
+        // Whole dates combine the other topics. A weak step is the more useful thing to practise.
+        .OrderBy(recent => recent[0].Topic is Topic.FullDate or Topic.ThisYear)
+        .ThenByDescending(recent => recent.Count(a => !a.Independent))
         .ThenByDescending(recent => recent[0].Time)
         .Select(recent => (Topic?)recent[0].Topic)
         .FirstOrDefault();
@@ -39,6 +42,6 @@ public static class TrainingHistory
     {
         var missed = history.Where(a => a.Topic == topic).OrderByDescending(a => a.Time)
             .Take(5).Where(a => !a.Independent).Select(a => a.QuestionId).ToHashSet();
-        return Course.Lessons[(int)topic].Questions.OrderByDescending(q => missed.Contains(q.Id)).ToArray();
+        return Course.For(topic).Questions.OrderByDescending(q => missed.Contains(q.Id)).ToArray();
     }
 }

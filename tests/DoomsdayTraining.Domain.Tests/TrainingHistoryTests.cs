@@ -35,6 +35,19 @@ public class TrainingHistoryTests
     }
 
     [Fact]
+    public void Recommend_ShouldPreferTheWeakStep_WhenWholeDatesAlsoFail()
+    {
+        Attempt[] history =
+        [
+            Answer(1, Topic.FullDate, false), Answer(2, Topic.Year, false),
+            Answer(3, Topic.FullDate, false), Answer(4, Topic.Year, false),
+            Answer(5, Topic.FullDate, false)
+        ];
+
+        TrainingHistory.Recommend(history).Should().Be(Topic.Year);
+    }
+
+    [Fact]
     public void EveryCourseQuestionMapsToItsLesson()
     {
         Assert.Equal(Course.Lessons.Length, Enum.GetValues<Topic>().Length);
@@ -42,7 +55,8 @@ public class TrainingHistoryTests
         foreach (var q in lesson.Questions)
         {
             var topic = TrainingHistory.ForQuestion(q);
-            Assert.Equal(lesson, Course.Lessons[(int)topic]);
+            Assert.Equal(lesson, Course.For(topic));
+            Assert.Equal(topic, TrainingHistory.ForQuestion(q.Fresh()));
             if (q.Id.StartsWith("month-"))
                 Assert.Equal(topic, TrainingHistory.ForMonth(int.Parse(q.Id.Split('-')[1])));
         }

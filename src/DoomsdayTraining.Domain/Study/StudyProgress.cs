@@ -7,14 +7,14 @@ public sealed class StudyProgress
     private static readonly int[] Intervals = [1, 3, 7, 14, 30];
 
     public Dictionary<string, Review> Reviews { get; set; } = [];
-    public int? CurrentLesson { get; set; }
+    public Topic? CurrentTopic { get; set; }
 
     public bool Learned(Question question) => Reviews.GetValueOrDefault(question.Id) is { Level: > 0 };
 
     public int NextLesson()
     {
-        if (CurrentLesson is int index && index >= 0 && index < Course.Lessons.Length)
-            return index;
+        var current = Array.FindIndex(Course.Lessons, lesson => lesson.Topic == CurrentTopic);
+        if (current >= 0) return current;
 
         var firstUnfinished = Array.FindIndex(Course.Lessons, lesson => !lesson.Questions.All(Learned));
         return firstUnfinished < 0 ? Course.Lessons.Length - 1 : firstUnfinished;
@@ -27,6 +27,11 @@ public sealed class StudyProgress
         var remaining = questions.Where(q => !Learned(q)).OrderBy(q => Reviews.ContainsKey(q.Id)).ToArray();
         return remaining.Length == 0 ? questions : remaining;
     }
+
+    /// <summary>
+    /// Returns the question as written the first time the learner meets it, and with new numbers after that.
+    /// </summary>
+    public Question Present(Question question) => Reviews.ContainsKey(question.Id) ? question.Fresh() : question;
 
     public Question[] Due(DateOnly today) => Course.Lessons
         .SelectMany(lesson => lesson.Questions)
