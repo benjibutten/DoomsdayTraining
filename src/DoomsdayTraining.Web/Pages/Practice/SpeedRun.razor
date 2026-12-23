@@ -59,6 +59,8 @@
     }
 </style>
 
+@inject HistoryStore History
+
 <PageTitle>Speed Run – Doomsday-Algoritmen</PageTitle>
 
 @if (!gameActive && !gameOver)
@@ -84,7 +86,7 @@
                            Color="Color.Error" OnClick="@(() => selectedDifficulty = DifficultyHard)"
                            Style="min-width:130px;">🔴 Svår</MudButton>
                 <MudButton Variant="@(selectedDifficulty == DifficultyExpert ? Variant.Filled : Variant.Outlined)"
-                           Color="@(selectedDifficulty == DifficultyExpert ? Color.Dark : Color.Default)" OnClick="@(() => selectedDifficulty = DifficultyExpert)"
+                           Color="@(selectedDifficulty == DifficultyExpert ? Color.Primary : Color.Default)" OnClick="@(() => selectedDifficulty = DifficultyExpert)"
                            Style="min-width:130px;">💀 Expert</MudButton>
             </div>
             <MudText Typo="Typo.body2" Style="opacity:0.7;" Class="mb-2">
@@ -112,7 +114,7 @@
             <div class="d-flex align-center gap-2 justify-center">
                 <MudSwitch @bind-Value="memoryTraining" Color="Color.Info" T="bool" Label="🧠 Minnesträning" />
             </div>
-            <MudText Typo="Typo.caption" Style="opacity:0.6;" Class="text-center">
+            <MudText Typo="Typo.caption" Style="color:var(--muted);" Class="text-center">
                 @if (memoryTraining)
                 {
                     <text>Aktivt! Mellanresultat visas kort – sedan måste du minnas dem.</text>
@@ -165,7 +167,7 @@ else if (gameActive)
             <MudText Typo="Typo.h4" Color="Color.Primary" Style="font-variant-numeric:tabular-nums;">
                 @currentDate.ToString("d MMMM yyyy", svCulture)
             </MudText>
-            <MudText Typo="Typo.caption" Style="opacity:0.4;">Datum #@(streak + 1)</MudText>
+            <MudText Typo="Typo.caption" Style="color:var(--muted);">Datum #@(streak + 1)</MudText>
         </MudPaper>
 
         @* ═══════ STEG-PROGRESSION ═══════ *@
@@ -224,7 +226,7 @@ else if (gameActive)
                 }
                 @if (memorizeForgetItems.Count > 0)
                 {
-                    <MudText Typo="Typo.caption" Class="mt-2" Style="opacity:0.6;">
+                    <MudText Typo="Typo.caption" Class="mt-2" Style="color:var(--muted);">
                         ✓ Kan glömmas:
                         @foreach (var item in memorizeForgetItems)
                         {
@@ -276,7 +278,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             Delbart med 4? @(currentDate.Year % 4 == 0 ? "Ja" : "Nej").
                             @if (currentDate.Year % 4 == 0) { <span>Delbart med 100? @(currentDate.Year % 100 == 0 ? "Ja" : "Nej").</span> }
                             @if (currentDate.Year % 100 == 0) { <span>Delbart med 400? @(currentDate.Year % 400 == 0 ? "Ja" : "Nej").</span> }
@@ -313,13 +315,13 @@ else if (gameActive)
                     {
                         @if (IsFrotsCentury(currentDate.Year))
                         {
-                            <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                            <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                                 FrOTS: Fr(1800) O(1900) T(2000) S(2100)
                             </MudText>
                         }
                         else
                         {
-                            <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                            <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                                 Formel: (5 × (@(currentDate.Year / 100) mod 4) + 2) mod 7
                                 = (5 × @(currentDate.Year / 100 % 4) + 2) mod 7
                             </MudText>
@@ -355,7 +357,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             12-tabell: 0, 12, 24, 36, 48, 60, 72, 84, 96. Hur många 12:or ryms i @calcY?
                         </MudText>
                     }
@@ -389,13 +391,13 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             @calcY − (@calcQuotient × 12) = @calcY − @(calcQuotient * 12) = ?
                         </MudText>
                     }
                     else if (selectedDifficulty == DifficultyNormal)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             @calcY − @(calcQuotient * 12) = ?
                         </MudText>
                     }
@@ -429,7 +431,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             0–3 → 0 · 4–7 → 1 · 8–11 → 2
                         </MudText>
                     }
@@ -463,7 +465,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             Ankare(@((int)calcCenturyAnchor)) + kvot(@calcQuotient) + rest(@calcRemainder) + skottår(@calcLeapAdj)
                         </MudText>
                     }
@@ -497,7 +499,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             @calcYearTotal ÷ 7 = @(calcYearTotal / 7) rest ?
                         </MudText>
                     }
@@ -533,13 +535,13 @@ else if (gameActive)
                     {
                         @if (currentDate.Month <= 2)
                         {
-                            <MudText Typo="Typo.body2" Class="mb-1" Style="opacity:0.6;">
+                            <MudText Typo="Typo.body2" Class="mb-1" Style="color:var(--muted);">
                                 @(calcIsLeapYear ? "⚠ Skottår!" : "Inte skottår.")
                             </MudText>
                         }
                         @if (selectedDifficulty == DifficultyEasy)
                         {
-                            <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                            <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                                 @GetMonthMnemonicHint()
                             </MudText>
                         }
@@ -576,7 +578,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             Dag @currentDate.Day minus Doomsday-referens @calcDoomsdayInMonth
                         </MudText>
                     }
@@ -611,7 +613,7 @@ else if (gameActive)
                     }
                     @if (selectedDifficulty == DifficultyEasy)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
                             @Math.Abs(calcDiff) ÷ 7 = @(Math.Abs(calcDiff) / 7) rest ?
                         </MudText>
                     }
@@ -649,8 +651,8 @@ else if (gameActive)
                     }
                     @if (!IsHardOrExpert)
                     {
-                        <MudText Typo="Typo.body2" Class="mb-2" Style="opacity:0.6;">
-                            Doomsday = @calcYearDoomsday · ref @(calcDoomsdayInMonth):e @calcMonthInfo.MonthName
+                        <MudText Typo="Typo.body2" Class="mb-2" Style="color:var(--muted);">
+                            Doomsday = @calcYearDoomsday · ref @SwedishDate.Ordinal(calcDoomsdayInMonth) @calcMonthInfo.MonthName
                             · dag @currentDate.Day är @Math.Abs(finalDiff) dag(ar) @(finalDiff >= 0 ? "efter" : "före") referensen
                             · mod 7 = @calcDiffMod7 dag(ar)
                         </MudText>
@@ -697,7 +699,7 @@ else if (gameActive)
         {
             @if (!IsHardOrExpert)
             {
-                <MudPaper Elevation="0" Class="pa-2 mt-2" Style="border-radius:8px; background:var(--mud-palette-background-gray,#f5f5f5); font-family:monospace; font-size:0.8rem; opacity:0.6;">
+                <MudPaper Elevation="0" Class="pa-2 mt-2" Style="border-radius:8px; background:var(--mud-palette-background-gray,#f5f5f5); font-family:monospace; font-size:0.8rem; color:var(--muted);">
                     <span>@currentDate.Year</span>
                     @if (currentPhase > 0) { <span> · Skott=@(calcIsLeapYear ? "Ja" : "Nej")</span> }
                     @if (currentPhase > 1) { <span> · Ankare=@(calcCenturyAnchor)(@((int)calcCenturyAnchor))</span> }
@@ -707,7 +709,7 @@ else if (gameActive)
                     @if (currentPhase > 4) { <span> · ÷4=@calcLeapAdj</span> }
                     @if (currentPhase > 5) { <span> · Σ=@calcYearTotal</span> }
                     @if (currentPhase > 6) { <span> · Doom=@calcYearDoomsday</span> }
-                    @if (currentPhase > 7) { <span> · Ref=@(calcDoomsdayInMonth):e</span> }
+                    @if (currentPhase > 7) { <span> · Ref=@SwedishDate.Ordinal(calcDoomsdayInMonth)</span> }
                     @if (currentPhase > 8) { <span> · Δ=@calcDiff</span> }
                     @if (currentPhase > 9) { <span> · m7=@calcDiffMod7</span> }
                 </MudPaper>
@@ -721,7 +723,7 @@ else if (gameActive)
             }
             else
             {
-                <MudPaper Elevation="0" Class="pa-2 mt-2" Style="border-radius:8px; background:var(--mud-palette-background-gray,#f5f5f5); font-family:monospace; font-size:0.8rem; opacity:0.6;">
+                <MudPaper Elevation="0" Class="pa-2 mt-2" Style="border-radius:8px; background:var(--mud-palette-background-gray,#f5f5f5); font-family:monospace; font-size:0.8rem; color:var(--muted);">
                     <span>@currentDate.Year</span>
                     @if (currentPhase > 0) { <span> · Skott=@(calcIsLeapYear ? "Ja" : "Nej")</span> }
                     @if (currentPhase > 1) { <span> · Ankare=@(calcCenturyAnchor)(@((int)calcCenturyAnchor))</span> }
@@ -731,7 +733,7 @@ else if (gameActive)
                     @if (currentPhase > 4) { <span> · ÷4=@calcLeapAdj</span> }
                     @if (currentPhase > 5) { <span> · Σ=@calcYearTotal</span> }
                     @if (currentPhase > 6) { <span> · Doom=@calcYearDoomsday</span> }
-                    @if (currentPhase > 7) { <span> · Ref=@(calcDoomsdayInMonth):e</span> }
+                    @if (currentPhase > 7) { <span> · Ref=@SwedishDate.Ordinal(calcDoomsdayInMonth)</span> }
                     @if (currentPhase > 8) { <span> · Δ=@calcDiff</span> }
                     @if (currentPhase > 9) { <span> · m7=@calcDiffMod7</span> }
                 </MudPaper>
@@ -879,7 +881,6 @@ else if (gameOver)
     private const string DifficultyExpert = "expert";
 
     private const string SwedishDayPrefix = "Den ";
-    private const string SwedishOrdinalSuffix = ":e";
     private const string SwedishListSeparator = ", ";
 
     // ── Settings ──
@@ -1018,6 +1019,7 @@ else if (gameOver)
         lastStepPoints = basePoints * multiplier;
         totalPoints += lastStepPoints;
         feedbackAnimKey++;  // triggar CSS-animationen
+        RecordPhase(currentPhase, true);
         currentPhase++;
         phasePeeked = false;
 
@@ -1070,8 +1072,23 @@ else if (gameOver)
         StateHasChanged();
     }
 
+    private void RecordPhase(int phase, bool correct)
+    {
+        var topic = phase switch
+        {
+            PhaseLeapYear => Topic.Winter,
+            PhaseCenturyAnchor => Topic.Century,
+            PhaseQuotient or PhaseRemainder or PhaseLeapAdjustment => Topic.Parts,
+            PhaseYearTotal or PhaseYearDoomsday => Topic.Year,
+            PhaseMonthDoomsday => TrainingHistory.ForMonth(currentDate.Month),
+            _ => Topic.Counting
+        };
+        History.Record(topic, Activity.SpeedRun, correct, assisted: phasePeeked || selectedDifficulty == DifficultyEasy);
+    }
+
     private void WrongAnswer(int phase, string wrong, string correct, string explanation)
     {
+        RecordPhase(phase, false);
         failedPhase = phase;
         wrongAnswerText = wrong;
         correctAnswerText = correct;
@@ -1424,7 +1441,7 @@ else if (gameOver)
 
     private static string FormatOrdinalDay(int day)
     {
-        return $"{SwedishDayPrefix}{day}{SwedishOrdinalSuffix}";
+        return $"{SwedishDayPrefix}{SwedishDate.Ordinal(day)}";
     }
 
     private string GetMotivationText()

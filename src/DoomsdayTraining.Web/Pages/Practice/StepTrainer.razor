@@ -1,5 +1,7 @@
 @page "/practice/step-trainer"
 
+@inject HistoryStore History
+
 <PageTitle>Steg-för-steg-träning – Doomsday-Algoritmen</PageTitle>
 
 <MudText Typo="Typo.h4" GutterBottom="true">🧩 Steg-för-steg-träning</MudText>
@@ -203,7 +205,7 @@
             else
             {
                 <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">
-                    ❌ Fel. Du svarade @monthUserDay:e. Giltiga svar: <strong>@GetMonthDoomsdayAnswersText(monthInfo!.Month, monthIsLeapYear)</strong>.
+                    ❌ Fel. Du svarade @SwedishDate.Ordinal(monthUserDay). Giltiga svar: <strong>@GetMonthDoomsdayAnswersText(monthInfo!.Month, monthIsLeapYear)</strong>.
                 </MudAlert>
             }
             <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-3 text-left">@monthInfo!.Mnemonic</MudAlert>
@@ -216,7 +218,7 @@
                     <MudSelectItem Value="@NoDaySelected" Disabled="true">@SelectDayPlaceholder</MudSelectItem>
                     @foreach (var day in GetDayOptions(monthInfo!.Month, monthIsLeapYear))
                     {
-                        <MudSelectItem Value="@day">@FormatOrdinalDay(day)</MudSelectItem>
+                        <MudSelectItem Value="@day">@SwedishDate.Ordinal(day)</MudSelectItem>
                     }
                 </MudSelect>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AnswerMonth" Class="align-self-center" Disabled="@(monthUserDay == NoDaySelected)">Svara</MudButton>
@@ -235,7 +237,7 @@
         </MudText>
 
         @* Progressindikator *@
-        <div class="d-flex gap-2 mb-4 justify-center">
+        <div class="d-flex gap-2 mb-4 justify-center flex-wrap">
             @for (var s = 0; s < 4; s++)
             {
                 var stepNum = s;
@@ -250,6 +252,11 @@
                 </MudChip>
             }
         </div>
+
+        @if (fullStepErrors.TryGetValue(fullCompleted ? 3 : fullStep - 1, out var correction))
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-3" role="status">@correction</MudAlert>
+        }
 
         @* Steg 1: Sekelankare *@
         @if (fullStep == 0 && !fullCompleted)
@@ -329,7 +336,7 @@
                     <MudSelectItem Value="@NoDaySelected" Disabled="true">@SelectDayPlaceholder</MudSelectItem>
                     @foreach (var day in GetDayOptions(fullDate.Month, LeapYearChecker.IsLeapYear(fullDate.Year)))
                     {
-                        <MudSelectItem Value="@day">@FormatOrdinalDay(day)</MudSelectItem>
+                        <MudSelectItem Value="@day">@SwedishDate.Ordinal(day)</MudSelectItem>
                     }
                 </MudSelect>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SubmitFullStep"
@@ -346,7 +353,7 @@
         {
             <MudText Typo="Typo.body1" Class="mb-2">
                 Doomsday = <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">@fullYearCorrect</MudChip>,
-                Referensdatum = den <strong>@fullMonthDayCorrect:e</strong>
+                Referensdatum = den <strong>@SwedishDate.Ordinal(fullMonthDayCorrect)</strong>
             </MudText>
             <MudText Typo="Typo.body1" Class="mb-3">Vilken veckodag är <strong>@fullDate.ToString("d MMMM yyyy", SwedishCulture)</strong>?</MudText>
             <MudGrid Spacing="2" Justify="Justify.Center">
@@ -405,7 +412,6 @@
     private const int RandomYearEndExclusive = 2200;
     private const int RandomYearEndInclusive = RandomYearEndExclusive - 1;
     private const string SelectDayPlaceholder = "Välj dag";
-    private const string SwedishOrdinalSuffix = ":e";
     private const string SwedishSingleDayPrefix = "den ";
     private const string SwedishListSeparator = ", ";
     private const string SwedishFinalSeparator = " och ";
@@ -510,6 +516,7 @@
 
     private void SubmitFullStep()
     {
+        if (fullCompleted) return;
         fullStepErrors.Remove(fullStep);
 
         switch (fullStep)
@@ -522,7 +529,7 @@
                 }
                 if (fullStepCenturyAnswer != fullCenturyCorrect)
                 {
-                    fullStepErrors[0] = $"Fel! Rätt svar: {fullCenturyCorrect}.";
+                    fullStepErrors[0] = $"Du valde {fullStepCenturyAnswer}. {fullDate.Year / 100 * 100}-talet har {fullCenturyCorrect} som ankare. Minns FrOTS från 1800-talet.";
                     fullAllCorrect = false;
                 }
                 RecordAnswer(fullStepCenturyAnswer == fullCenturyCorrect);
@@ -537,7 +544,7 @@
                 }
                 if (fullStepYearAnswer != fullYearCorrect)
                 {
-                    fullStepErrors[1] = $"Fel! Rätt svar: {fullYearCorrect}.";
+                    fullStepErrors[1] = $"Du valde {fullStepYearAnswer}. {Course.YearExplanation(fullDate.Year)}";
                     fullAllCorrect = false;
                 }
                 RecordAnswer(fullStepYearAnswer == fullYearCorrect);
@@ -553,7 +560,7 @@
                 var isValidMonthAnswer = MonthDoomsdayProvider.IsValidDoomsdayDateForMonth(fullDate.Month, fullStepMonthDay, LeapYearChecker.IsLeapYear(fullDate.Year));
                 if (!isValidMonthAnswer)
                 {
-                    fullStepErrors[2] = $"Fel! Giltiga svar: {GetMonthDoomsdayAnswersText(fullDate.Month, LeapYearChecker.IsLeapYear(fullDate.Year))}.";
+                    fullStepErrors[2] = $"Du valde {fullStepMonthDay}. {MonthDoomsdayProvider.GetInfoForMonth(fullDate.Month).Mnemonic} Vi använder dag {fullMonthDayCorrect}.";
                     fullAllCorrect = false;
                 }
                 else
@@ -572,7 +579,7 @@
                 }
                 if (fullStepFinalAnswer != fullFinalCorrect)
                 {
-                    fullStepErrors[3] = $"Fel! Rätt svar: {fullFinalCorrect}.";
+                    fullStepErrors[3] = $"Du valde {fullStepFinalAnswer}. {Course.CountExplanation(DoomsdayAlgorithm.Calculate(fullDate))}";
                     fullAllCorrect = false;
                 }
                 RecordAnswer(fullStepFinalAnswer == fullFinalCorrect);
@@ -588,6 +595,20 @@
         answered++;
         if (isCorrect) correct++;
         streak.Add(isCorrect);
+        var topic = mode switch
+        {
+            TrainingMode.CenturyAnchor => Topic.Century,
+            TrainingMode.YearDoomsday => Topic.Year,
+            TrainingMode.MonthDoomsday => TrainingHistory.ForMonth(monthInfo!.Month),
+            _ => fullStep switch
+            {
+                0 => Topic.Century,
+                1 => Topic.Year,
+                2 => TrainingHistory.ForMonth(fullDate.Month),
+                _ => Topic.Counting
+            }
+        };
+        History.Record(topic, Activity.Steps, isCorrect);
     }
 
     private void AnswerCentury(Weekday answer)
@@ -622,7 +643,7 @@
 
     private static string FormatDayList(IReadOnlyList<int> days)
     {
-        var formattedDays = days.Select(FormatOrdinalDay).ToArray();
+        var formattedDays = days.Select(SwedishDate.Ordinal).ToArray();
 
         return formattedDays.Length switch
         {
@@ -633,7 +654,6 @@
         };
     }
 
-    private static string FormatOrdinalDay(int day) => $"{day}{SwedishOrdinalSuffix}";
 
     private static string GetStepLabel(int step) => step switch
     {

@@ -1,5 +1,7 @@
 @page "/practice/guided-simulator"
 
+@inject HistoryStore History
+
 <PageTitle>Guidad Simulator – Doomsday-Algoritmen</PageTitle>
 
 <MudText Typo="Typo.h4" GutterBottom="true">🎓 Guidad Simulator</MudText>
@@ -254,7 +256,7 @@ else
                     {
                         var scratchSum = (int)centuryAnchor + (scratchQuotient ?? 0) + (scratchRemainder ?? 0) + (scratchLeapAdj ?? 0);
                         <MudText Typo="Typo.body2" Class="mt-2" Style="font-family:monospace;">
-                            @((int)centuryAnchor) + @(scratchQuotient ?? 0) + @(scratchRemainder ?? 0) + @(scratchLeapAdj ?? 0) = @scratchSum → mod 7 = @(/*((scratchSum % 7) + 7) % 7*/"?") → @(/*(Weekday)(((scratchSum % 7) + 7) % 7)*/"Vilken dag?")
+                            @((int)centuryAnchor) + @(scratchQuotient ?? 0) + @(scratchRemainder ?? 0) + @(scratchLeapAdj ?? 0) = @scratchSum → mod 7 = ? → Vilken dag?
                         </MudText>
                     }
                 </MudPaper>
@@ -279,7 +281,8 @@ else
                         <MudPaper Elevation="0" Class="pa-2 mb-2" Style="font-family:monospace; font-size:0.85rem; background:var(--mud-palette-surface); border-radius:4px; white-space:pre-line; line-height:1.6;">00–11 → 0 tolvor    48–59 → 4 tolvor
 12–23 → 1 tolva     60–71 → 5 tolvor
 24–35 → 2 tolvor    72–83 → 6 tolvor
-36–47 → 3 tolvor    84–95 → 7 tolvor</MudPaper>
+36–47 → 3 tolvor    84–95 → 7 tolvor
+                    96–99 → 8 tolvor</MudPaper>
                         <MudText Typo="Typo.body2" Class="mb-1">
                             <strong>Rest ÷ 4 – tänk block, inte division:</strong>
                         </MudText>
@@ -436,7 +439,7 @@ else
     @if (currentStep >= 4)
     {
         var diff = date.Day - doomsdayInMonth;
-        var diffMod = ((diff % 7) + 7) % 7;
+        var diffMod = Math.Abs(diff) % 7;
 
         <MudPaper Elevation="2" Class="pa-4 mb-4" Style="border-radius:12px;" id="step-4">
             <MudText Typo="Typo.h6" Color="Color.Primary" Class="mb-2">
@@ -464,8 +467,8 @@ else
             </MudPaper>
 
             <MudText Typo="Typo.body1" Class="mb-2">
-                Doomsday = @yearDoomsday, referensdatum = den @(doomsdayInMonth):e.
-                Ditt datum = den @(date.Day):e.
+                Doomsday = @yearDoomsday, referensdatum = den @SwedishDate.Ordinal(doomsdayInMonth).
+                Ditt datum = den @SwedishDate.Ordinal(date.Day).
             </MudText>
             <MudText Typo="Typo.body1" Class="mb-3">
                 <strong>Vilken veckodag är @date.ToString("d MMMM yyyy", svCulture)?</strong>
@@ -511,7 +514,7 @@ else
                     <thead><tr><th>Steg</th><th>Beräkning</th><th>Resultat</th></tr></thead>
                     <tbody>
                         <tr><td>Referensdatum</td><td>@doomsdayInMonth/@date.Month = @yearDoomsday</td><td><strong>@yearDoomsday</strong></td></tr>
-                        <tr><td>Avstånd</td><td>@date.Day − @doomsdayInMonth = @diff dagar</td><td><strong>@diff @(diff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
+                        <tr><td>Avstånd</td><td>@date.Day − @doomsdayInMonth = @diff dagar</td><td><strong>@Math.Abs(diff) @(diff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
                         @if (diff != 0)
                         {
                             <tr><td>Mod 7</td><td>@(Math.Abs(diff)) mod 7 = @diffMod</td><td><strong>@diffMod dag(ar)</strong></td></tr>
@@ -524,7 +527,7 @@ else
                 <MudAlert Severity="Severity.Success" Variant="Variant.Filled" ContentAlignment="HorizontalAlignment.Center" Class="mt-3">
                     <MudText Typo="Typo.h6">
                         @date.ToString("d MMMM yyyy", svCulture) är en
-                        <MudChip T="string" Color="Color.Surface" Size="Size.Small">@finalWeekday</MudChip>
+                        <strong>@finalWeekday</strong>
                     </MudText>
                 </MudAlert>
             }
@@ -541,7 +544,7 @@ else
                     <tr><td>Skottår?</td><td><strong>@(isLeapYear ? "Ja ✓" : "Nej")</strong></td><td>@(step1UserAnswer.HasValue ? (step1UserAnswer == isLeapYear ? "✅" : "❌") : "–")</td></tr>
                     <tr><td>Sekelankare</td><td><strong>@centuryAnchor</strong></td><td>@(step2UserAnswer.HasValue ? (step2UserAnswer == centuryAnchor ? "✅" : "❌") : "–")</td></tr>
                     <tr><td>Årets Doomsday</td><td><strong>@yearDoomsday</strong></td><td>@(step3UserAnswer.HasValue ? (step3UserAnswer == yearDoomsday ? "✅" : "❌") : "–")</td></tr>
-                    <tr><td>Referensdatum</td><td><strong>@doomsdayInMonth:e @monthInfo.MonthName</strong></td><td>@(step4UserDay > NoDaySelected ? (IsCurrentMonthDoomsdayAnswer(step4UserDay) ? "✅" : "❌") : "–")</td></tr>
+                    <tr><td>Referensdatum</td><td><strong>@doomsdayInMonth @monthInfo.MonthName.ToLowerInvariant()</strong></td><td>@(step4UserDay > NoDaySelected ? (IsCurrentMonthDoomsdayAnswer(step4UserDay) ? "✅" : "❌") : "–")</td></tr>
                     <tr><td>Slutgiltig veckodag</td><td><strong>@finalWeekday</strong></td><td>@(step5UserAnswer.HasValue ? (step5UserAnswer == finalWeekday ? "✅" : "❌") : "–")</td></tr>
                 </tbody>
             </MudSimpleTable>
@@ -586,11 +589,26 @@ else
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "date")]
+    public string? SelectedDate { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (DateOnly.TryParseExact(SelectedDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var selected))
+        {
+            date = selected;
+            inputYear = date.Year;
+            inputMonth = date.Month;
+            inputDay = date.Day;
+            InitializeCalculation();
+        }
+    }
+
     private const int DefaultInputYear = 2024;
     private const int DefaultInputMonth = 7;
     private const int DefaultInputDay = 20;
     private const int NoDaySelected = 0;
-    private const string SwedishOrdinalSuffix = ":e";
     private const string SwedishSingleDayPrefix = "den ";
     private const string SwedishListSeparator = ", ";
     private const string SwedishFinalSeparator = " och ";
@@ -647,7 +665,7 @@ else
             var daysInMonth = DateTime.DaysInMonth(inputYear, inputMonth);
             if (inputDay < 1 || inputDay > daysInMonth)
             {
-                errorMessage = $"Ogiltig dag: {inputMonth}/{inputDay}. Månaden har {daysInMonth} dagar.";
+                errorMessage = $"Ogiltig dag: {inputDay}/{inputMonth}. Månaden har {daysInMonth} dagar.";
                 return;
             }
             date = new DateOnly(inputYear, inputMonth, inputDay);
@@ -716,6 +734,7 @@ else
     {
         step1UserAnswer = answer;
         step1Revealed = true;
+        History.Record(Topic.Winter, Activity.Guided, answer == isLeapYear, assisted: true);
         if (answer == isLeapYear) NextStep();
     }
 
@@ -723,6 +742,7 @@ else
     {
         step2UserAnswer = day;
         step2Revealed = true;
+        History.Record(Topic.Century, Activity.Guided, day == centuryAnchor, assisted: true);
         if (day == centuryAnchor) NextStep();
     }
 
@@ -730,6 +750,7 @@ else
     {
         step3UserAnswer = day;
         step3Revealed = true;
+        History.Record(Topic.Year, Activity.Guided, day == yearDoomsday, assisted: true);
         if (day == yearDoomsday) NextStep();
     }
 
@@ -737,6 +758,7 @@ else
     {
         step4UserDay = day;
         step4Revealed = true;
+        History.Record(TrainingHistory.ForMonth(date.Month), Activity.Guided, IsCurrentMonthDoomsdayAnswer(day), assisted: true);
         if (IsCurrentMonthDoomsdayAnswer(day))
         {
             doomsdayInMonth = day;
@@ -749,6 +771,7 @@ else
     {
         step5UserAnswer = day;
         step5Revealed = true;
+        History.Record(Topic.Counting, Activity.Guided, day == finalWeekday, assisted: true);
     }
 
     private void RevealStep1() => step1Revealed = true;
@@ -756,11 +779,6 @@ else
     private void RevealStep3() => step3Revealed = true;
     private void RevealStep4() => step4Revealed = true;
     private void RevealStep5() => step5Revealed = true;
-
-    private void HandleStep4KeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") RevealStep4();
-    }
 
     private string GetLeapYearExplanation()
     {
@@ -842,7 +860,7 @@ else
     private string GetMonthDoomsdayAnswersText()
     {
         var formattedDays = GetCurrentMonthDoomsdayDays()
-            .Select(FormatOrdinalDay)
+            .Select(SwedishDate.Ordinal)
             .ToArray();
 
         return formattedDays.Length switch
@@ -854,5 +872,4 @@ else
         };
     }
 
-    private static string FormatOrdinalDay(int day) => $"{day}{SwedishOrdinalSuffix}";
 }

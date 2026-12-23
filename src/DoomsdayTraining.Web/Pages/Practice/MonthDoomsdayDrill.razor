@@ -1,5 +1,7 @@
 @page "/practice/month-doomsday-drill"
 
+@inject HistoryStore History
+
 <PageTitle>Månadsdrillning – Doomsday-Algoritmen</PageTitle>
 
 <MudText Typo="Typo.h4" GutterBottom="true">🗓️ Månadsdrillning</MudText>
@@ -74,7 +76,7 @@
 
         @if (!allDatesSubmitted)
         {
-            <div class="d-flex gap-1 flex-wrap justify-center mb-3">
+            <div class="month-grid mb-3">
                 @foreach (var day in allDatesDays)
                 {
                     var d = day;
@@ -83,7 +85,7 @@
                                Color="@(isSelected ? Color.Primary : Color.Default)"
                                OnClick="() => ToggleDay(d)"
                                Size="Size.Small"
-                               Style="min-width:48px;">@d</MudButton>
+                               Style="min-width:0;min-height:44px;">@d</MudButton>
                 }
             </div>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SubmitAllDates"
@@ -92,7 +94,7 @@
         }
         else
         {
-            <div class="d-flex gap-1 flex-wrap justify-center mb-3">
+            <div class="month-grid mb-3">
                 @foreach (var day in allDatesDays)
                 {
                     var d = day;
@@ -103,8 +105,8 @@
                               : !isCorrect && wasSelected ? Color.Error
                               : Color.Default;
                     var variant = (isCorrect || wasSelected) ? Variant.Filled : Variant.Outlined;
-                    <MudButton Variant="@variant" Color="@color" Disabled="true"
-                               Size="Size.Small" Style="min-width:48px;">@d</MudButton>
+                    <MudButton Variant="@variant" Color="@color" aria-disabled="true" tabindex="-1"
+                               Size="Size.Small" Style="min-width:0;min-height:44px;">@d</MudButton>
                 }
             </div>
 
@@ -234,9 +236,11 @@
 }
 
 @code {
-    private enum DrillMode { None, AllDates, YesNo, ReferenceList }
+    private enum DrillMode { AllDates, YesNo, ReferenceList }
 
-    private DrillMode drillMode = DrillMode.None;
+    private DrillMode drillMode = DrillMode.YesNo;
+
+    protected override void OnInitialized() => NextQuestion();
     private int questionKey;
     private int totalAnswered;
     private int totalCorrect;
@@ -305,11 +309,13 @@
 
     private void SubmitAllDates()
     {
+        if (allDatesSubmitted) return;
         allDatesSubmitted = true;
         allDatesWasCorrect = allDatesSelected.SetEquals(allDatesCorrectDays);
         totalAnswered++;
         if (allDatesWasCorrect) totalCorrect++;
         streak.Add(allDatesWasCorrect);
+        History.Record(TrainingHistory.ForMonth(allDatesMonth), Activity.Months, allDatesWasCorrect);
     }
 
     // ── Doomsday eller inte? ──
@@ -343,15 +349,17 @@
 
     private void AnswerYesNo(bool answer)
     {
+        if (yesNoAnswered) return;
         yesNoAnswered = true;
         yesNoWasCorrect = answer == yesNoCorrectAnswer;
         totalAnswered++;
         if (yesNoWasCorrect) totalCorrect++;
         streak.Add(yesNoWasCorrect);
+        History.Record(TrainingHistory.ForMonth(yesNoMonth), Activity.Months, yesNoWasCorrect);
     }
 
     private static string FormatDayList(IReadOnlyList<int> days)
     {
-        return string.Join(", ", days.Select(d => $"{d}:e"));
+        return string.Join(", ", days);
     }
 }
