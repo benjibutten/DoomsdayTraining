@@ -15,10 +15,10 @@
         <MudGrid Spacing="2">
             <MudItem xs="12" sm="4">
                 <MudSelect @bind-Value="selectedPeriod" Label="Tidsperiod" Variant="Variant.Outlined">
-                    <MudSelectItem Value="@Period2000">2000-talet</MudSelectItem>
-                    <MudSelectItem Value="@Period1900">1900-talet</MudSelectItem>
-                    <MudSelectItem Value="@Period2100">2100-talet</MudSelectItem>
-                    <MudSelectItem Value="@PeriodAll">Alla sekel (@RandomDateGenerator.AllCenturiesMinYear–@RandomDateGenerator.AllCenturiesMaxYear)</MudSelectItem>
+                    @foreach (var period in Enum.GetValues<DatePeriod>())
+                    {
+                        <MudSelectItem Value="@period">@period.Label()</MudSelectItem>
+                    }
                 </MudSelect>
             </MudItem>
             <MudItem xs="12" sm="4">
@@ -135,6 +135,23 @@ else if (sessionFinished)
             </MudAlert>
         }
 
+        @if (missed.Count > 0)
+        {
+            <section class="missed">
+                <h2>Datum du missade</h2>
+                <p>Räkna om datumet innan du öppnar lösningen.</p>
+                @foreach (var (date, answer) in missed)
+                {
+                    <details>
+                        <summary>@date.ToString("d MMMM yyyy", SwedishCulture)</summary>
+                        <p>Rätt svar är <strong>@DoomsdayAlgorithm.GetWeekday(date).ToString().ToLowerInvariant()</strong>. Du svarade @answer.ToString().ToLowerInvariant().</p>
+                        @if (selectedPeriod != DatePeriod.ThisYear) { <p>@Course.YearExplanation(date.Year)</p> }
+                        <p>@Course.CountExplanation(DoomsdayAlgorithm.Calculate(date))</p>
+                    </details>
+                }
+            </section>
+        }
+
         <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="StartSession"
                    StartIcon="@Icons.Material.Filled.Replay" Size="Size.Large">Kör igen!</MudButton>
         <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ResetToSettings" Class="ml-2">Ändra inställningar</MudButton>
@@ -142,10 +159,6 @@ else if (sessionFinished)
 }
 
 @code {
-    private const string Period2000 = "2000";
-    private const string Period1900 = "1900";
-    private const string Period2100 = "2100";
-    private const string PeriodAll = "all";
     private const int Duration30Seconds = 30;
     private const int Duration60Seconds = 60;
     private const int Duration120Seconds = 120;
@@ -159,7 +172,7 @@ else if (sessionFinished)
 
     private static readonly System.Globalization.CultureInfo SwedishCulture = new("sv-SE");
 
-    private string selectedPeriod = Period2000;
+    private DatePeriod selectedPeriod = DatePeriod.Century2000;
     private int durationSeconds = Duration60Seconds;
     private bool sessionActive;
     private bool sessionFinished;
@@ -172,6 +185,8 @@ else if (sessionFinished)
     private int wrongCount;
     private bool showFeedback;
     private bool lastCorrect;
+    private long questionShownAt;
+    private readonly List<(DateOnly Date, Weekday Answer)> missed = [];
 
     private int remainingSeconds;
     private double progressPercent => durationSeconds > 0 ? remainingSeconds * 100.0 / durationSeconds : 0;
@@ -182,6 +197,7 @@ else if (sessionFinished)
         totalAnswered = 0;
         correctCount = 0;
         wrongCount = 0;
+        missed.Clear();
         sessionFinished = false;
         sessionActive = true;
         remainingSeconds = durationSeconds;
@@ -225,13 +241,8 @@ else if (sessionFinished)
 
     private void GenerateNewDate()
     {
-        currentDate = selectedPeriod switch
-        {
-            Period2000 => RandomDateGenerator.GenerateForCentury(2000),
-            Period1900 => RandomDateGenerator.GenerateForCentury(1900),
-            Period2100 => RandomDateGenerator.GenerateForCentury(2100),
-            _ => RandomDateGenerator.Generate(RandomDateGenerator.AllCenturiesMinYear, RandomDateGenerator.AllCenturiesMaxYear)
-        };
+        currentDate = selectedPeriod.RandomDate();
+        questionShownAt = Environment.TickCount64;
         correctAnswer = DoomsdayAlgorithm.GetWeekday(currentDate);
         showFeedback = false;
         questionKey++;
@@ -244,12 +255,18 @@ else if (sessionFinished)
 
         totalAnswered++;
         lastCorrect = answer == correctAnswer;
-        History.Record(Topic.FullDate, Activity.Timed, lastCorrect);
+        History.Record(selectedPeriod.Topic(), Activity.Timed, lastCorrect,
+            seconds: (Environment.TickCount64 - questionShownAt) / 1000d);
 
         if (lastCorrect)
+        {
             correctCount++;
+        }
         else
+        {
             wrongCount++;
+            missed.Add((currentDate, answer));
+        }
 
         showFeedback = true;
         StateHasChanged();

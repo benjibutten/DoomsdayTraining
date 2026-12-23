@@ -1,0 +1,8 @@
+.missed { text-align: left; margin-bottom: 20px; line-height: 1.5; }
+.missed h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; }
+.missed > p { color: var(--muted); margin-bottom: 10px; }
+.missed details { border-top: 1px solid var(--line); }
+.missed summary { cursor: pointer; margin-left: 18px; list-style-position: outside; font-weight: 600; padding-block: 11px; min-height: 46px; }
+.missed summary:hover { color: var(--accent); }
+.missed summary:focus-visible { outline: 3px solid #e99323; outline-offset: -2px; border-radius: 6px; }
+.missed details p { font-size: .96rem; margin-bottom: 10px; }

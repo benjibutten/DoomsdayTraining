@@ -10,7 +10,7 @@ Med symbolen uppe till höger väljer du ljust eller mörkt läge. Appen följer
 
 **Min träning** innehåller nio korta lektioner. Efter lektionen **Datum i år** klarar du alla datum under innevarande år, innan du lär dig sekel och årsberäkning. Svar med ledtråd och missade frågor kommer tillbaka. Räknefrågorna får nya tal från och med andra gången, så att du övar metoden och inte minns svaret. När du svarar rätt utan hjälp återkommer frågan efter 1, 3, 7, 14 och därefter 30 dagar. Kursens framsteg finns lokalt i den aktuella webbläsaren eller installationen.
 
-Under **Historik** kan du välja att aktivera SQLite-historik. Aktivera den i den installation där du tänker öva. Alla sex fria övningar och lektionerna sparar då ett försök per svar. Sidan visar de senaste 200 svaren. Vid minst två fel eller svar med stöd bland de senaste fem i ett moment föreslår appen mer träning. Efter två rätt utan stöd i följd försvinner förslaget för momentet. Försök utan uppkoppling köas lokalt och skickas när uppkopplingen återkommer, vid nästa svar, appstart eller besök på historiksidan med nät.
+Under **Historik** kan du välja att aktivera SQLite-historik. Aktivera den i den installation där du tänker öva. Alla sex fria övningar och lektionerna sparar då ett försök per svar. Efter ett fel i Flashcards kan du svara på var det gick snett. Då sparas även det momentet, så att förslaget pekar på rätt lektion. Sidan visar de senaste 200 svaren. Vid minst två fel eller svar med stöd bland de senaste fem i ett moment föreslår appen mer träning. Efter två rätt utan stöd i följd försvinner förslaget för momentet. Försök utan uppkoppling köas lokalt och skickas när uppkopplingen återkommer, vid nästa svar, appstart eller besök på historiksidan med nät.
 
 ### Historik och drift
 

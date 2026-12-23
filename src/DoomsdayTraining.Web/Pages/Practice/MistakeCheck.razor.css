@@ -1,0 +1,5 @@
+.mistake-check { margin-top: 18px; padding: 16px 18px; border-radius: 12px; background: var(--tint); text-align: left; line-height: 1.5; }
+.mistake-check h2 { font-size: 1.1rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 4px; }
+.mistake-check p + p { margin-top: 8px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.choices ::deep .mud-button-root { flex: 1 0 22%; min-height: 44px; background: var(--paper); }

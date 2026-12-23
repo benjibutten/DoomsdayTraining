@@ -1,0 +1,84 @@
+@inject HistoryStore History
+
+<section class="mistake-check" role="status">
+    @if (_year is null)
+    {
+        <h2>Var blev det fel?</h2>
+        <p>Vilken veckodag fick du som årets Doomsday?</p>
+        <div class="choices">
+            @foreach (var day in Enum.GetValues<Weekday>())
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => AnswerYear(day)">@day</MudButton>
+            }
+        </div>
+    }
+    else if (_year != _result.YearDoomsday)
+    {
+        <h2>Årets Doomsday blev fel</h2>
+        <p>
+            @if (Topic == Topic.ThisYear)
+            {
+                <text>Doomsday @Date.Year är en @_result.YearDoomsday.ToString().ToLowerInvariant(). Lär dig den utantill, den gäller hela året.</text>
+            }
+            else
+            {
+                @Course.YearExplanation(Date.Year)
+            }
+        </p>
+        <p>@Course.CountExplanation(_result)</p>
+    }
+    else if (_knewDate is null)
+    {
+        <h2>Årets Doomsday stämmer</h2>
+        <p>Utgick du från @KnownDates?</p>
+        <div class="choices">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => AnswerMonth(true)">Ja</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => AnswerMonth(false)">Nej</MudButton>
+        </div>
+    }
+    else
+    {
+        <h2>@(_knewDate.Value ? "Räkningen från det kända datumet blev fel" : "Månadens datum blev fel")</h2>
+        @if (!_knewDate.Value) { <p>@Month.Mnemonic</p> }
+        <p>@Course.CountExplanation(_result)</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+    [Parameter, EditorRequired] public Topic Topic { get; set; }
+    [Parameter] public EventCallback Answered { get; set; }
+
+    private DoomsdayResult _result = null!;
+    private Weekday? _year;
+    private bool? _knewDate;
+
+    private MonthDoomsdayInfo Month => MonthDoomsdayProvider.GetInfoForMonth(Date.Month);
+    private string KnownDates
+    {
+        get
+        {
+            var days = MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(Date.Month, _result.IsLeapYear);
+            return $"{string.Join(", ", days.SkipLast(1))} eller {days[^1]} {Month.MonthName.ToLowerInvariant()}";
+        }
+    }
+
+    protected override void OnInitialized() => _result = DoomsdayAlgorithm.Calculate(Date);
+
+    private Task AnswerYear(Weekday answer)
+    {
+        _year = answer;
+        // This year's Doomsday is memorised. Only whole dates exercise the year calculation.
+        if (Topic == Topic.FullDate)
+            History.Record(Topic.Year, Activity.Flashcards, answer == _result.YearDoomsday);
+        return Answered.InvokeAsync();
+    }
+
+    private Task AnswerMonth(bool knewDate)
+    {
+        _knewDate = knewDate;
+        History.Record(TrainingHistory.ForMonth(Date.Month), Activity.Flashcards, knewDate);
+        if (knewDate) History.Record(Topic.Counting, Activity.Flashcards, false);
+        return Answered.InvokeAsync();
+    }
+}
