@@ -1,118 +1,276 @@
-﻿@page "/"
+@page "/"
+@inject StudyStore Store
+@inject HistoryStore History
 
-<PageTitle>Doomsday-Algoritmen – Lär dig räkna ut veckodagar i huvudet</PageTitle>
+<PageTitle>Min träning – Doomsday</PageTitle>
 
-<MudText Typo="Typo.h4" GutterBottom="true">🗓️ Doomsday-Algoritmen</MudText>
-<MudText Typo="Typo.subtitle1" Class="mb-4">Lär dig räkna ut vilken veckodag <strong>vilket datum som helst</strong> infaller på – helt i huvudet!</MudText>
+@if (_round.Length > 0)
+{
+    <div class="course">
+        <section class="lesson panel" aria-labelledby="lesson-title">
+            <div class="banner" tabindex="-1" @ref="_top">
+                <div>
+                    <div class="eyebrow">@(_review ? "Repetition" : $"Lektion {_index + 1} av {Course.Lessons.Length}")</div>
+                    <h1 id="lesson-title">@(_review ? "Öva igen" : Lesson.Title)</h1>
+                    <p>@BannerText</p>
+                </div>
+                <img src="lesson.svg" alt="" width="182" height="144" />
+            </div>
 
-<MudText Typo="Typo.h5" Class="mb-3">Öva</MudText>
-<MudGrid Spacing="3">
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="cursor-pointer" Style="height:100%; border: 2px solid var(--mud-palette-error);" @onclick='() => NavigateTo("practice/speed-run")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🔥</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">Speed Run</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Varje delberäkning steg för steg. Fel svar = Game Over. Hur långt klarar du dig?</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="cursor-pointer" Style="height:100%;" @onclick='() => NavigateTo("practice/flashcards")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🃏</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">Flashcards</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Slumpmässiga datum – gissa veckodagen så snabbt du kan!</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="cursor-pointer" Style="height:100%; border: 2px solid var(--mud-palette-secondary);" @onclick='() => NavigateTo("practice/speed-drill")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">⏱️</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">Snabbövning</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Tävla mot klockan – hur många klarar du på en minut?</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="cursor-pointer" Style="height:100%; border: 2px solid var(--mud-palette-primary);" @onclick='() => NavigateTo("practice/guided-simulator")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🎓</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">Guidad simulator</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Få hjälp genom varje steg med förklaringar, liknelser och tips – som en privatlektionscoach!</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="cursor-pointer" Style="height:100%;" @onclick='() => NavigateTo("practice/step-trainer")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🧩</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">Steg-för-steg</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Öva delmoment separat, eller kör hela algoritmen steg för steg.</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="cursor-pointer" Style="height:100%;" @onclick='() => NavigateTo("calculator")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🔢</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">Kalkylator</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Ange valfritt datum och se hela beräkningen steg för steg.</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-</MudGrid>
+            <div class="work" @key="(_index, _position, _intro, _review)">
+                @if (_intro)
+                {
+                    <h2>Så gör du</h2>
+                    <p>@Lesson.Introduction</p>
+                    <button class="primary" @onclick="Begin">Börja öva <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></button>
+                }
+                else if (_position == _round.Length)
+                {
+                    <h2>@(_retry.Count > 0 ? "Passet är klart" : _review ? "Repetitionen är klar" : "Lektionen är klar")</h2>
+                    <p>Du klarade <strong>@(_round.Length - _retry.Count) av @_round.Length</strong> utan ledtråd.</p>
+                    @if (_retry.Count > 0)
+                    {
+                        <p>Du får en ny chans på frågorna där du tog hjälp eller svarade fel.</p>
+                        <button class="primary" @onclick="Retry">Öva igen (@_retry.Count) <MudIcon Icon="@Icons.Material.Filled.Replay" /></button>
+                    }
+                    else if (Due.Length > 0)
+                    {
+                        <button class="primary" @onclick="ReviewDue">Fortsätt repetera <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></button>
+                    }
+                    else if (Completed < Course.Lessons.Length)
+                    {
+                        var next = Array.FindIndex(Course.Lessons, l => !l.Questions.All(Progress.Learned));
+                        <p>När det är dags att repetera dyker frågorna upp här igen.</p>
+                        <button class="primary" @onclick="() => Choose(next)">Nästa lektion · @Course.Lessons[next].Title <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></button>
+                    }
+                    else
+                    {
+                        <p>Du har löst alla kursens frågor själv. Testa nu ett datum du aldrig sett.</p>
+                        <a class="primary" href="practice/flashcards">Träna på nya datum <MudIcon Icon="@Icons.Material.Filled.ArrowForward" /></a>
+                    }
+                }
+                else
+                {
+                    var q = _round[_position];
+                    <div class="counter">
+                        Fråga @(_position + 1) av @_round.Length
+                        <div class="meter" aria-hidden="true">
+                            @for (int i = 0; i < _round.Length; i++)
+                            {
+                                <span class="@(i <= _position ? "filled" : null)"></span>
+                            }
+                        </div>
+                    </div>
+                    <p class="context">@q.Context</p>
+                    <h2 tabindex="-1" @ref="_question">@q.Prompt</h2>
+                    @if (q.Date is DateOnly date && q.Id.StartsWith("count-"))
+                    {
+                        <DaySteps Date="date" Reveal="@(_answer is not null)" />
+                    }
+                    <div class="answers @(q.IsWeekday ? "weekdays" : null)">
+                        @foreach (var value in q.Options)
+                        {
+                            <button disabled="@(_answer is not null)" class="@AnswerClass(q, value)" @onclick="() => Answer(value)">
+                                @if (q.IsWeekday && (_index >= 4 || _review)) { <small>@value</small> }
+                                @q.Label(value)
+                            </button>
+                        }
+                    </div>
+                    @if (_answer is null)
+                    {
+                        @if (_hint)
+                        {
+                            <p role="status" class="tip">@q.Hint</p>
+                        }
+                        else
+                        {
+                            <button class="text-action" @onclick="Hint"><MudIcon Icon="@Icons.Material.Outlined.Lightbulb" />Visa ledtråd</button>
+                        }
+                    }
+                    else
+                    {
+                        bool correct = _answer == q.Answer;
+                        <div class="feedback @(correct ? "positive" : "correction")" role="status">
+                            <strong>@(correct ? _hint ? "Rätt med ledtråd" : "Rätt!" : $"Rätt svar är {q.Label(q.Answer)}.")</strong>
+                            <p>@q.Explanation</p>
+                            @if (!correct || _hint) { <p>Du får öva på den här frågan igen.</p> }
+                        </div>
+                        <div class="actions">
+                            <button class="primary" @ref="_next" @onclick="Next">
+                                @(_position + 1 == _round.Length ? "Se resultat" : "Nästa fråga")
+                                <MudIcon Icon="@Icons.Material.Filled.ArrowForward" />
+                            </button>
+                            @if (q.Date is DateOnly example)
+                            {
+                                <a href="@($"practice/guided-simulator?date={example:yyyy-MM-dd}")">Lös datumet steg för steg</a>
+                            }
+                        </div>
+                    }
+                }
+                <div class="reading">
+                    <a href="@(_review ? "learn" : Lesson.Reading)"><MudIcon Icon="@Icons.Material.Outlined.MenuBook" />@(_review ? "Läs om metoden" : "Fördjupa dig i lektionen")</a>
+                </div>
+            </div>
+        </section>
 
-<MudText Typo="Typo.h5" Class="mt-6 mb-3">Lär dig algoritmen</MudText>
-<MudText Typo="Typo.body1" Class="mb-4">
-    En genial metod av matematikern <strong>John Horton Conway</strong> – fyra steg som du lär dig ett i taget:
-</MudText>
-
-<MudGrid Spacing="3">
-    <MudItem xs="12" sm="6">
-        <MudCard Elevation="2" Class="cursor-pointer" @onclick='() => NavigateTo("learn/century-anchor")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🏛️</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">1. Sekelankaret</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Varje sekel (1800- till 2100-talet) har en fast ankardag. Lär dig de fyra veckodagarna.</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6">
-        <MudCard Elevation="2" Class="cursor-pointer" @onclick='() => NavigateTo("learn/year-doomsday")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">📅</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">2. Årets Doomsday</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Bryt ned årets två sista siffror i 12-årsblock, överblivna år och skottårshopp för att hitta årets Doomsday-dag.</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6">
-        <MudCard Elevation="2" Class="cursor-pointer" @onclick='() => NavigateTo("learn/month-doomsdays")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">📋</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">3. Månadsdatum</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Memorera datumen som alltid faller på Doomsday: 4/4, 6/6, 8/8 och "9 till 5 på 7-Eleven".</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-    <MudItem xs="12" sm="6">
-        <MudCard Elevation="2" Class="cursor-pointer" @onclick='() => NavigateTo("learn/final-step")'>
-            <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">🎯</MudText>
-                <MudText Typo="Typo.h6" Align="Align.Center">4. Räkna fram</MudText>
-                <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-1">Räkna avståndet från närmaste Doomsday-datum till ditt måldatum. Klart!</MudText>
-            </MudCardContent>
-        </MudCard>
-    </MudItem>
-</MudGrid>
-
-<MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mt-6">
-    <strong>💡 Tips för nybörjare:</strong> Börja med att läsa <MudLink Href="learn/overview">Översikten</MudLink> för att förstå
-    helheten, och jobba dig sedan igenom stegen ett i taget. Använd flashcards dagligen för att bli snabbare!
-</MudAlert>
+        <aside>
+            <div class="outline panel">
+                <div class="outline-title">
+                    <h2>Dina lektioner</h2>
+                    <span>@Completed av @Course.Lessons.Length klara</span>
+                </div>
+                @foreach (var lesson in Course.Lessons)
+                {
+                    int i = Array.IndexOf(Course.Lessons, lesson);
+                    int count = lesson.Questions.Count(Progress.Learned);
+                    bool done = count == lesson.Questions.Length;
+                    bool here = !_review && _index == i;
+                    <button class="lesson-row @(done ? "done" : null)" aria-current="@(here ? "step" : null)"
+                            @onclick="() => Choose(i)">
+                        <span class="number">@if (done) { <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> } else { @(i+1) }</span>
+                        <span>@lesson.Title</span>
+                        @if (count > 0 && !done) { <small>@count/@lesson.Questions.Length</small> }
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" />
+                    </button>
+                }
+            </div>
+            @if (Due.Length > 0)
+            {
+                <button class="review panel" @onclick="ReviewDue"><MudIcon Icon="@Icons.Material.Filled.Replay" />Repetera nu (@Due.Length)</button>
+            }
+            @if (History.Suggested is Topic suggested)
+            {
+                <button class="review panel" @onclick="() => FocusTopic(suggested)">
+                    <MudIcon Icon="@Icons.Material.Outlined.Insights" />Rekommenderat · @Course.Lessons[(int)suggested].Title
+                </button>
+            }
+            <div class="storage">
+                <MudIcon Icon="@(Store.Temporary ? Icons.Material.Outlined.Warning : Icons.Material.Outlined.Save)" Size="Size.Small" />
+                <span>@(Store.Temporary ? "Framstegen sparas bara tills du stänger eller laddar om appen." : "Framstegen sparas på den här enheten.")</span>
+            </div>
+            <a class="history-link" href="history">@(History.Enabled ? "Se din träningshistorik" : "Aktivera träningshistorik")</a>
+            <InstallApp />
+        </aside>
+    </div>
+}
 
 @code {
-    [Inject] private NavigationManager Nav { get; set; } = default!;
-    private void NavigateTo(string url) => Nav.NavigateTo(url);
+    private StudyProgress Progress => Store.Progress;
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    private Question[] Due => Progress.Due(Today);
+    private int Completed => Course.Lessons.Count(l => l.Questions.All(Progress.Learned));
+    private Lesson Lesson => Course.Lessons[_index];
+    private string BannerText => _review ? "Försök plocka fram regeln ur minnet innan du tar en ledtråd."
+        : _index == 0 ? Lesson.Introduction
+        : _index <= 3 ? "Lär dig vilka datum som har samma veckodag inom ett år."
+        : _index < 7 ? "Hitta veckodagen som årets alla referensdatum delar."
+        : "Använd hela metoden för att räkna ut veckodagen själv.";
+
+    [SupplyParameterFromQuery(Name = "focus")] public int? Focus { get; set; }
+    private long _started;
+    private int _index, _position;
+    private Question[] _round = [];
+    private readonly List<Question> _retry = [];
+    private int? _answer;
+    private bool _intro, _review, _hint;
+    private ElementReference _top, _question, _next;
+    private bool _moveFocus;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Store.Load();
+        _index = Progress.NextLesson();
+        if (Focus is int selected && selected >= 0 && selected < Course.Lessons.Length)
+            FocusTopic((Topic)selected);
+        else if (Progress.CurrentLesson is null && Due.Length > 0)
+            ReviewDue();
+        else
+            StartLesson();
+        _moveFocus = false;
+    }
+
+    private async Task Choose(int index)
+    {
+        _index = index;
+        Progress.CurrentLesson = index;
+        StartLesson();
+        await Store.Save();
+    }
+
+    private void StartLesson()
+    {
+        Start(Progress.ForLesson(_index), review: false);
+        _intro = _index != 0 && !Lesson.Questions.Any(q => Progress.Reviews.ContainsKey(q.Id));
+    }
+
+    private void FocusTopic(Topic topic)
+    {
+        _index = (int)topic;
+        Start(TrainingHistory.Focus(topic, History.Recent), review: false);
+    }
+
+    private void ReviewDue() => Start(Due.Take(5).ToArray(), review: true);
+    private void Retry() => Start(_retry.ToArray(), _review);
+
+    private void Start(Question[] questions, bool review)
+    {
+        _round = questions;
+        _review = review;
+        _retry.Clear();
+        _started = Environment.TickCount64;
+        _position = 0;
+        _answer = null;
+        _intro = _hint = false;
+        _moveFocus = true;
+    }
+
+    private void Begin()
+    {
+        _started = Environment.TickCount64;
+        _intro = false;
+        _moveFocus = true;
+    }
+
+    private async Task Hint()
+    {
+        _hint = true;
+        Progress.Record(_round[_position], false, Today);
+        await Store.Save();
+    }
+
+    private async Task Answer(int value)
+    {
+        if (_answer is not null) return;
+        var q = _round[_position];
+        _answer = value;
+        bool independent = !_hint && value == q.Answer;
+        if (!independent) _retry.Add(q);
+        Progress.Record(q, independent, Today);
+        History.Record(TrainingHistory.ForQuestion(q), _review ? Activity.Review : Activity.Lesson,
+            value == q.Answer, _hint, q.Id, (Environment.TickCount64 - _started) / 1000d);
+        Progress.CurrentLesson = _review || _position + 1 == _round.Length ? null : _index;
+        _moveFocus = true;
+        await Store.Save();
+    }
+
+    private void Next()
+    {
+        if (_answer is null) return;
+        _started = Environment.TickCount64;
+        _position++;
+        _answer = null;
+        _hint = false;
+        _moveFocus = true;
+    }
+
+    private string? AnswerClass(Question q, int option) =>
+        _answer is null ? null : option == q.Answer ? "positive" : option == _answer ? "correction" : null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_moveFocus) return;
+        _moveFocus = false;
+        var target = _answer is not null ? _next : _intro || _position == _round.Length ? _top : _question;
+        await target.FocusAsync();
+    }
 }

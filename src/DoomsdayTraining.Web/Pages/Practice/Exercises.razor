@@ -1,0 +1,33 @@
+@page "/practice"
+
+<PageTitle>Övningar – Doomsday</PageTitle>
+
+<h1 class="page-title">Övningar</h1>
+<p>Här kan du träna fritt. Dina lektioner och repetitioner finns kvar under <a href="/">Min träning</a>.</p>
+
+@foreach (var group in Activities.GroupBy(item => item.Group))
+{
+    <h2 class="group-title">@group.Key</h2>
+    <div class="exercises">
+        @foreach (var item in group)
+        {
+            <a href="@($"practice/{item.Route}")">
+                <MudIcon Icon="@item.Icon" />
+                <div><h3>@item.Title</h3><p>@item.Description</p></div>
+                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private static readonly (string Group, string Route, string Title, string Description, string Icon)[] Activities =
+    [
+        ("Med stöd", "guided-simulator", "Guidad simulator", "Välj ett eget datum och följ hela uträkningen med hjälp längs vägen.", Icons.Material.Outlined.School),
+        ("Med stöd", "step-trainer", "Steg för steg", "Träna på ett svårt moment eller sätt ihop alla fyra steg.", Icons.Material.Outlined.Extension),
+        ("På egen hand", "month-doomsday-drill", "Månadsdatum", "Hitta månadens alla referensdatum och testa dina minnesregler.", Icons.Material.Outlined.DateRange),
+        ("På egen hand", "flashcards", "Flashcards", "Räkna ut veckodagen för nya datum i din egen takt.", Icons.Material.Outlined.Style),
+        ("På tid eller utan misstag", "speed-drill", "Snabbövning", "Hur många datum hinner du lösa innan tiden går ut?", Icons.Material.Outlined.Timer),
+        ("På tid eller utan misstag", "speed-run", "Speed Run", "Räkna steg för steg. Första missen avslutar rundan.", Icons.Material.Outlined.LocalFireDepartment)
+    ];
+}

@@ -1,0 +1,114 @@
+@page "/history"
+@inject HistoryStore Log
+
+<PageTitle>Träningshistorik – Doomsday</PageTitle>
+
+<div class="history">
+    <h1 class="page-title">Träningshistorik</h1>
+    @if (Log.Unavailable)
+    {
+        <p role="alert">Webbläsaren kan inte spara historiken. Kontrollera att lokal lagring är tillåten.</p>
+    }
+    @if (!Log.Enabled)
+    {
+        <section class="panel">
+            <h2>Vilka moment behöver du öva mer på?</h2>
+            <p>Med historik får du förslag utifrån dina svar i lektionerna och de fria övningarna.</p>
+            <p>Appen sparar tidpunkt, övning, moment, rätt eller fel och stöd på servern.
+                För kursen sparas även frågans id. I kursen och Flashcards mäts svarstiden.
+                Egna datum i simulatorn sparas inte.</p>
+            <p>Historiken hör till den här installationen via ett slumpmässigt id.
+                Du kan radera den härifrån. Om du tar bort appens lokala data förlorar du kopplingen till historiken.</p>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_busy" OnClick="() => Run(Log.Enable)">Aktivera historik</MudButton>
+            <a href="/">Fortsätt utan historik</a>
+        </section>
+    }
+    else
+    {
+        var recent = Log.Recent;
+        var days = recent.Select(a => DateTimeOffset.FromUnixTimeMilliseconds(a.Time).LocalDateTime.Date).Distinct().Count();
+        @if (Log.Offline || Log.Pending > 0)
+        {
+            <p role="status">@(Log.Offline ? "Servern gick inte att nå." : "") @Log.Pending svar väntar på att sparas.</p>
+            <MudButton OnClick="() => Run(Log.Refresh)" Disabled="_busy" Color="Color.Primary">Försök igen</MudButton>
+        }
+        @if (recent.Length == 0)
+        {
+            <section class="panel">
+                <h2>Historiken är aktiverad</h2>
+                <p>När du börjar svara ser du vilka moment du klarar själv och vilka som behöver mer träning.</p>
+                <a href="/">Till min träning →</a>
+            </section>
+        }
+        else
+        {
+            <p>Visar de senaste @recent.Length svaren (högst 200) från @days @(days == 1 ? "träningsdag" : "träningsdagar").</p>
+            @if (Log.Suggested is Topic topic)
+            {
+                var lesson = Course.Lessons[(int)topic];
+                var attempts = recent.Where(a => a.Topic == topic).Take(5).ToArray();
+                <section class="panel focus">
+                    <h2>Rekommenderad lektion · @lesson.Title</h2>
+                    <p>Av dina senaste @attempts.Length svar på det här momentet var @attempts.Count(a => !a.Independent) fel eller med stöd.
+                        Vi tar de svåra kursfrågorna först.</p>
+                    <a href="@($"/?focus={(int)topic}")">Träna på momentet →</a>
+                </section>
+            }
+            <section class="panel">
+                <h2>Rätt utan stöd</h2>
+                <p>Rätt svar i simulatorn, på lättaste nivån i Speed Run och med ledtråd räknas som svar med stöd.</p>
+                @foreach (var group in recent.GroupBy(a => a.Topic).OrderBy(g => g.Key))
+                {
+                    int independent = group.Count(a => a.Independent);
+                    int assisted = group.Count(a => a.Assisted && a.Correct);
+                    <a class="topic" href="@($"/?focus={(int)group.Key}")">
+                        <span>@Course.Lessons[(int)group.Key].Title</span>
+                        <span>@independent av @group.Count()</span>
+                        <progress value="@independent" max="@group.Count()" aria-label="Rätt utan stöd"></progress>
+                        <small>@assisted rätt med stöd · @group.Count(a => !a.Correct) fel</small>
+                    </a>
+                }
+            </section>
+            <section class="panel">
+                <h2>Vilka övningar använder du?</h2>
+                @foreach (var group in recent.GroupBy(a => a.Activity).OrderByDescending(g => g.Count()))
+                {
+                    <div class="activity"><span>@ActivityNames[(int)group.Key]</span><strong>@group.Count() svar</strong></div>
+                }
+            </section>
+        }
+        <section class="panel">
+            <h2>Din historik</h2>
+            @if (!string.IsNullOrEmpty(Log.Code))
+            {
+                <p>Din träningskod är <strong>@Log.Code</strong>. Ange den om du ber om en uppföljning i Codex.</p>
+            }
+            <p>Om du raderar historiken stängs insamlingen av och svaren på servern tas bort. Dina lokala lektionsframsteg finns kvar.</p>
+            @if (_confirm)
+            {
+                <MudButton Color="Color.Error" Disabled="_busy" Variant="Variant.Outlined" OnClick="() => Run(Log.Delete)">Ja, radera historiken</MudButton>
+                <MudButton Disabled="_busy" OnClick="() => _confirm = false">Avbryt</MudButton>
+                @if (Log.Offline) { <p>För att radera behöver du kontakt med servern. Försök igen när du är online.</p> }
+            }
+            else
+            {
+                <MudButton Color="Color.Error" Disabled="_busy" OnClick="() => _confirm = true">Radera historik</MudButton>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    private static readonly string[] ActivityNames = ["Lektioner", "Repetition", "Flashcards", "Steg för steg", "Guidad simulator", "Månadsdatum", "Snabbövning", "Speed Run"];
+    private bool _busy, _confirm;
+
+    protected override Task OnInitializedAsync() => Run(Log.Refresh);
+
+    private async Task Run(Func<Task> action)
+    {
+        _busy = true;
+        try { await action(); }
+        finally { _busy = false; }
+        if (!Log.Enabled) _confirm = false;
+    }
+}

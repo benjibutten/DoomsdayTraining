@@ -1,0 +1,26 @@
+@inject IJSRuntime JS
+
+@if (!_standalone)
+{
+    <div class="installation">
+        <button class="text-action" @onclick="Install"><MudIcon Icon="@Icons.Material.Outlined.InstallMobile" />Installera appen</button>
+        @if (_showHelp)
+        {
+            <p role="status">På iPhone öppnar du sidan i Safari, trycker på Dela och väljer Lägg till på hemskärmen. På Android och dator finns installationsvalet i webbläsarens meny om den stöder det.</p>
+        }
+    </div>
+}
+
+@code {
+    private bool _standalone = true, _showHelp;
+
+    protected override async Task OnInitializedAsync() =>
+        _standalone = await JS.InvokeAsync<bool>("doomsday.standalone");
+
+    private async Task Install()
+    {
+        var state = await JS.InvokeAsync<string>("doomsday.install");
+        _standalone = state == "accepted";
+        _showHelp = state == "help" && !_showHelp;
+    }
+}

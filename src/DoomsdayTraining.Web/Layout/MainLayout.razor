@@ -1,74 +1,86 @@
 ﻿@inherits LayoutComponentBase
 
-<MudThemeProvider @ref="_themeProvider" @bind-IsDarkMode="@_isDarkMode" Theme="_theme" />
+@inject HistoryStore History
+@inject IJSRuntime JS
+@implements IDisposable
+
+<MudThemeProvider IsDarkMode="@_isDarkMode" Theme="_theme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudLayout>
-    <MudAppBar Elevation="1" Dense="true">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
-                       OnClick="@ToggleDrawer" />
-        <MudText Typo="Typo.h6" Class="ml-2">🗓️ Doomsday</MudText>
-        <MudSpacer />
-        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
-                       Color="Color.Inherit" OnClick="@ToggleDarkMode" />
-    </MudAppBar>
-
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2"
-               Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" OverlayAutoClose="false">
-        <NavMenu />
-    </MudDrawer>
-
-    <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.Large" Class="py-4 py-sm-6 px-3 px-sm-4">
-            @Body
-        </MudContainer>
-    </MudMainContent>
-</MudLayout>
+<div class="shell @(_isDarkMode ? "night" : null)">
+    <header class="app-header">
+        <div class="app-width header-row">
+            <a class="brand" href="/" aria-label="Doomsday, till startsidan">
+                <img src="calendar.svg" alt="" width="34" height="34" />Doomsday
+            </a>
+            <NavMenu />
+            <label class="theme-switch" title="Välj färgtema">
+                <MudIcon Icon="@(_isDarkMode ? Icons.Material.Outlined.DarkMode : Icons.Material.Outlined.LightMode)" />
+                <select aria-label="Färgtema" value="@_preference" @onchange="SelectTheme">
+                    <option value="system">Följ enheten</option>
+                    <option value="dark">Mörkt läge</option>
+                    <option value="light">Ljust läge</option>
+                </select>
+            </label>
+        </div>
+    </header>
+    <main class="app-width page-body">
+        @Body
+    </main>
+</div>
 
 @code {
     private bool _isDarkMode;
-    private bool _drawerOpen = true;
-    private MudThemeProvider _themeProvider = null!;
+    private string _preference = "system";
+    private DotNetObjectReference<MainLayout>? _reference;
+    private IJSInProcessRuntime Browser => (IJSInProcessRuntime)JS;
 
     private readonly MudTheme _theme = new()
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#0f3460",
-            Secondary = "#e94560",
-            AppbarBackground = "#1a1a2e",
-            DrawerBackground = "#f8f9fa",
-            DrawerText = "#2c3e50",
+            Primary = "#354bc1",
+            Secondary = "#b73859",
+            Tertiary = "#087859",
+            BackgroundGray = "#edf0f7",
+            TextPrimary = "#172343",
+            TextSecondary = "#53617c",
             Surface = "#ffffff",
-            Background = "#f8f9fa",
-            Success = "#27ae60",
-            Warning = "#f39c12",
-            Error = "#e74c3c",
-            Info = "#0f3460"
+            Background = "#f5f7fc",
+            Success = "#087859",
+            Error = "#ba354c",
+            Warning = "#a45c06",
+            Info = "#354bc1"
         },
         PaletteDark = new PaletteDark
         {
-            Primary = "#5c9ded",
-            Secondary = "#e94560",
-            AppbarBackground = "#1a1a2e",
-            DrawerBackground = "#1e1e2e",
-            DrawerText = "#d0d0d0",
-            Surface = "#252535",
-            Background = "#161625",
-            Success = "#2ecc71",
-            Warning = "#f1c40f",
-            Error = "#e74c3c",
-            Info = "#5c9ded",
-            TextPrimary = "#e0e0e0",
-            TextSecondary = "#a0a0b0"
+            Primary = "#afbeff",
+            Secondary = "#ffa4b6",
+            Tertiary = "#77debd",
+            Surface = "#151e32",
+            Background = "#0b1120",
+            BackgroundGray = "#202d47",
+            Success = "#77debd",
+            Warning = "#ffd08b",
+            Error = "#ff9dac",
+            Info = "#afbeff",
+            PrimaryContrastText = "#10182b",
+            SecondaryContrastText = "#10182b",
+            TertiaryContrastText = "#10182b",
+            SuccessContrastText = "#10182b",
+            WarningContrastText = "#10182b",
+            ErrorContrastText = "#10182b",
+            InfoContrastText = "#10182b",
+            TextPrimary = "#f1f5ff",
+            TextSecondary = "#bcc8e2"
         },
         Typography = new Typography
         {
             Default = new DefaultTypography
             {
-                FontFamily = ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"]
+                FontFamily = ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"]
             }
         },
         LayoutProperties = new LayoutProperties
@@ -77,15 +89,33 @@
         }
     };
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnInitialized()
     {
-        if (firstRender)
-        {
-            _isDarkMode = await _themeProvider.GetSystemDarkModeAsync();
-            StateHasChanged();
-        }
+        _reference = DotNetObjectReference.Create(this);
+        _preference = Browser.Invoke<string>("doomsday.connect", _reference);
+        _isDarkMode = Browser.Invoke<bool>("doomsday.applyTheme");
+        _ = History.Refresh();
     }
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
-    private void ToggleDarkMode() => _isDarkMode = !_isDarkMode;
+    private void SelectTheme(ChangeEventArgs args)
+    {
+        _preference = args.Value?.ToString() ?? "system";
+        _isDarkMode = Browser.Invoke<bool>("doomsday.selectTheme", _preference);
+    }
+
+    [JSInvokable]
+    public void SystemThemeChanged(bool dark)
+    {
+        _isDarkMode = dark;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task Reconnected() => History.Refresh();
+
+    public void Dispose()
+    {
+        Browser.InvokeVoid("doomsday.connect", (object?)null);
+        _reference?.Dispose();
+    }
 }

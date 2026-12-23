@@ -1,23 +1,7 @@
-﻿<MudNavMenu>
-    <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity:0.6; text-transform:uppercase; letter-spacing:0.08em;">Start</MudText>
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Hem</MudNavLink>
-
-    <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity:0.6; text-transform:uppercase; letter-spacing:0.08em;">Lär dig</MudText>
-    <MudNavLink Href="learn/overview" Icon="@Icons.Material.Filled.MenuBook">Översikt</MudNavLink>
-    <MudNavLink Href="learn/century-anchor" Icon="@Icons.Material.Filled.AccountBalance">Sekelankare</MudNavLink>
-    <MudNavLink Href="learn/year-doomsday" Icon="@Icons.Material.Filled.CalendarMonth">Årets Doomsday</MudNavLink>
-    <MudNavLink Href="learn/month-doomsdays" Icon="@Icons.Material.Filled.ViewList">Månadsdatum</MudNavLink>
-    <MudNavLink Href="learn/final-step" Icon="@Icons.Material.Filled.GpsFixed">Sista steget</MudNavLink>
-    <MudNavLink Href="learn/shortcuts" Icon="@Icons.Material.Filled.Bolt">Genvägar & tips</MudNavLink>
-
-    <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity:0.6; text-transform:uppercase; letter-spacing:0.08em;">Öva</MudText>
-    <MudNavLink Href="practice/guided-simulator" Icon="@Icons.Material.Filled.School">Guidad simulator</MudNavLink>
-    <MudNavLink Href="practice/flashcards" Icon="@Icons.Material.Filled.Style">Flashcards</MudNavLink>
-    <MudNavLink Href="practice/step-trainer" Icon="@Icons.Material.Filled.Extension">Steg-för-steg</MudNavLink>
-    <MudNavLink Href="practice/month-doomsday-drill" Icon="@Icons.Material.Filled.DateRange">Månadsdrillning</MudNavLink>
-    <MudNavLink Href="practice/speed-drill" Icon="@Icons.Material.Filled.Speed">Snabbövning</MudNavLink>
-    <MudNavLink Href="practice/speed-run" Icon="@Icons.Material.Filled.LocalFireDepartment">Speed Run</MudNavLink>
-
-    <MudText Typo="Typo.caption" Class="px-4 mt-4 mb-1" Style="opacity:0.6; text-transform:uppercase; letter-spacing:0.08em;">Verktyg</MudText>
-    <MudNavLink Href="calculator" Icon="@Icons.Material.Filled.Calculate">Kalkylator</MudNavLink>
-</MudNavMenu>
+<nav class="tabs" aria-label="Huvudmeny">
+    <NavLink href="/" Match="NavLinkMatch.All"><MudIcon Icon="@Icons.Material.Outlined.Home" />Min träning</NavLink>
+    <NavLink href="practice"><MudIcon Icon="@Icons.Material.Outlined.Extension" />Övningar</NavLink>
+    <NavLink href="learn"><MudIcon Icon="@Icons.Material.Outlined.MenuBook" />Lär dig</NavLink>
+    <NavLink href="calculator"><MudIcon Icon="@Icons.Material.Outlined.Calculate" />Kalkylator</NavLink>
+    <NavLink href="history"><MudIcon Icon="@Icons.Material.Outlined.Insights" />Historik</NavLink>
+</nav>
