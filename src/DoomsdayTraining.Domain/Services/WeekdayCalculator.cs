@@ -43,6 +43,20 @@ public static class WeekdayCalculator
     }
 
     /// <summary>
+    /// Delar upp ett avstånd i hela veckor och så få enskilda dagar som möjligt.
+    /// </summary>
+    /// <param name="difference">Antal dagar till måldatumet. Negativt betyder bakåt.</param>
+    /// <returns>
+    /// Hela veckor och resterande dagar (−3 till 3). Dagarna kan gå åt motsatt håll mot veckorna:
+    /// 12 dagar framåt blir två veckor framåt och två dagar bakåt.
+    /// </returns>
+    public static (int Weeks, int Days) SplitDistance(int difference)
+    {
+        var weeks = (int)Math.Round(difference / 7.0);
+        return (weeks, difference - weeks * 7);
+    }
+
+    /// <summary>
     /// Returnerar antal dagar skillnad och riktning, för pedagogisk visning.
     /// </summary>
     /// <param name="targetDay">Måldagen.</param>

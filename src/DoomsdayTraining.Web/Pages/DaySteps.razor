@@ -1,19 +1,25 @@
 @{
     var reference = MonthDoomsdayProvider.GetDoomsdayForMonth(Date.Month, DateTime.IsLeapYear(Date.Year));
-    var difference = Date.Day - reference;
-    var direction = Math.Sign(difference);
-    var weeks = Math.Abs(difference) / 7;
-    var steps = Math.Abs(difference) % 7 + weeks;
+    var start = new DateOnly(Date.Year, Date.Month, reference);
+    var (weeks, days) = WeekdayCalculator.SplitDistance(Date.Day - reference);
+    var jump = start.AddDays(weeks * 7);
+
+    List<(int Move, DateOnly Day)> path = [(0, start)];
+    if (weeks != 0) path.Add((weeks * 7, jump));
+    for (int i = 1; i <= Math.Abs(days); i++)
+        path.Add((Math.Sign(days), jump.AddDays(i * Math.Sign(days))));
+
+    // Five boxes with full names overflow a phone.
+    var compact = path.Count > 4;
 }
 <div class="day-steps" aria-hidden="true">
-    @for (int i = 0; i <= steps; i++)
+    @foreach (var (move, day) in path)
     {
-        var offset = direction * (Math.Min(i, weeks) * 7 + Math.Max(0, i - weeks));
-        var day = new DateOnly(Date.Year, Date.Month, reference + offset);
-        if (i > 0) { <span>@(direction > 0 ? "+" : "−")@(i <= weeks ? 7 : 1)</span> }
-        <div class="@(i == 0 ? "known" : i == steps ? "target" : null)">
-            <small>@day.Day @MonthDoomsdayProvider.GetInfoForMonth(day.Month).MonthName.ToLowerInvariant()</small>
-            <strong>@(i == 0 || Reveal ? ((Weekday)day.DayOfWeek).ToString() : "?")</strong>
+        var name = ((Weekday)day.DayOfWeek).ToString();
+        if (move != 0) { <span>@(move > 0 ? "+" : "−")@Math.Abs(move)</span> }
+        <div class="@(day == start ? "known" : day == Date ? "target" : null)">
+            <small>@(compact ? $"{day.Day}/{day.Month}" : $"{day.Day} {MonthDoomsdayProvider.GetInfoForMonth(day.Month).MonthName.ToLowerInvariant()}")</small>
+            <strong>@(day != start && !Reveal ? "?" : compact ? name[..3] : name)</strong>
         </div>
     }
 </div>

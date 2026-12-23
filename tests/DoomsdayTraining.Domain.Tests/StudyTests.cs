@@ -1,3 +1,4 @@
+using DoomsdayTraining.Domain.Models;
 using DoomsdayTraining.Domain.Services;
 using DoomsdayTraining.Domain.Study;
 
@@ -104,5 +105,20 @@ public class StudyTests
     {
         var result = DoomsdayAlgorithm.Calculate(new DateOnly(year, month, day));
         Assert.Contains(expected, Course.CountExplanation(result));
+    }
+
+    [Theory]
+    [InlineData(2027, 6, 30, "Hoppa 21 dagar framåt till 27 juni", "Gå 3 steg framåt")]
+    [InlineData(2027, 6, 1, "Hoppa 7 dagar bakåt till 30 maj", "Gå 2 steg framåt")]
+    [InlineData(2027, 12, 31, "Hoppa 21 dagar framåt till 2 januari", "Gå 2 steg bakåt")]
+    public void CountExplanation_ShouldStartFromClosestMatchingWeekday_WhenDateIsFarFromKnownDate(
+        int year, int month, int day, string jump, string steps)
+    {
+        var date = new DateOnly(year, month, day);
+
+        var explanation = Course.CountExplanation(DoomsdayAlgorithm.Calculate(date));
+
+        explanation.Should().Contain(jump).And.Contain(steps);
+        explanation.Should().EndWith($"{((Weekday)date.DayOfWeek).ToString().ToLowerInvariant()}.");
     }
 }

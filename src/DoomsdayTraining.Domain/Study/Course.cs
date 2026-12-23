@@ -46,7 +46,7 @@ public static class Course
         var name = MonthName(month);
         return new($"count-{date:yyyyMMdd}", $"Vilken veckodag är {day} {name}?",
             $"Den {start} {name} {year} är en {Lower(result.YearDoomsday)}.",
-            CountingHint(day - start), CountExplanation(result), (int)result.Weekday, Weekdays, true, date);
+            CountingHint(result), CountExplanation(result), (int)result.Weekday, Weekdays, true, date);
     }
 
     private static Question Month(int month, bool leap = false)
@@ -139,30 +139,34 @@ public static class Course
             $" Då får du {sum}{reduced}, alltså {Lower(day)}.";
     }
 
-    private static string CountingHint(int diff)
+    private static string CountingHint(DoomsdayResult result)
     {
-        var steps = Math.Abs(diff) % 7;
-        if (steps == 0) return "Efter en hel vecka är det samma veckodag igen.";
-        var weeks = Math.Abs(diff) >= 7 ? "Hoppa över hela veckor. " : "";
-        return $"{weeks}Börja på den kända dagen och gå {steps} steg {(diff > 0 ? "framåt" : "bakåt")}. Startdagen räknas som noll.";
+        var start = result.MonthDoomsdayDate;
+        var (weeks, days) = WeekdayCalculator.SplitDistance(result.Date.Day - start.Day);
+        if (days == 0) return "Efter en hel vecka är det samma veckodag igen.";
+        var from = weeks == 0
+            ? "Börja på den kända dagen."
+            : $"Hoppa hela veckor till {DayMonth(start.AddDays(weeks * 7))}. Det är samma veckodag.";
+        return $"{from} Gå sedan {Math.Abs(days)} steg {Direction(days)}. Startdagen räknas som noll.";
     }
 
     public static string CountExplanation(DoomsdayResult result)
     {
         var start = result.MonthDoomsdayDate;
-        var diff = result.Date.Day - start.Day;
-        var steps = Math.Abs(diff) % 7;
-        var direction = diff < 0 ? "bakåt" : "framåt";
-        var known = $"{start.Day} {MonthName(start.Month)} är en {Lower(result.YearDoomsday)}.";
-        if (diff == 0) return $"{known} Du står redan på rätt datum.";
-        if (steps == 0) return $"{known} Skillnaden är {Math.Abs(diff)} dagar, alltså hela veckor. Veckodagen blir densamma.";
-        var weeks = Math.Abs(diff) - steps;
-        var skip = weeks > 0 ? $" Hoppa över {weeks} dagar, alltså hela veckor." : "";
-        var path = Enumerable.Range(0, steps + 1).Select(i =>
-            Lower(WeekdayCalculator.Calculate(start.Day + i * Math.Sign(diff), start.Day, result.YearDoomsday)));
-        return $"{known}{skip} Gå {steps} steg {direction}. {string.Join(" → ", path)}.";
+        var weekday = Lower(result.YearDoomsday);
+        var (weeks, days) = WeekdayCalculator.SplitDistance(result.Date.Day - start.Day);
+        var known = $"{DayMonth(start)} är en {weekday}.";
+        if (weeks == 0 && days == 0) return $"{known} Du står redan på rätt datum.";
+        if (days == 0) return $"{known} Skillnaden är {Math.Abs(weeks) * 7} dagar, alltså hela veckor. Veckodagen blir densamma.";
+        var jump = weeks == 0 ? "" :
+            $" Hoppa {Math.Abs(weeks) * 7} dagar {Direction(weeks)} till {DayMonth(start.AddDays(weeks * 7))}, som också är en {weekday}.";
+        var path = Enumerable.Range(0, Math.Abs(days) + 1).Select(i =>
+            Lower(WeekdayCalculator.Calculate(start.Day + i * Math.Sign(days), start.Day, result.YearDoomsday)));
+        return $"{known}{jump} Gå {Math.Abs(days)} steg {Direction(days)}. {string.Join(" → ", path)}.";
     }
 
+    private static string Direction(int days) => days < 0 ? "bakåt" : "framåt";
+    private static string DayMonth(DateOnly date) => $"{date.Day} {MonthName(date.Month)}";
     private static string MonthName(int month) => MonthDoomsdayProvider.GetInfoForMonth(month).MonthName.ToLowerInvariant();
     private static string Lower(Weekday day) => day.ToString().ToLowerInvariant();
 }

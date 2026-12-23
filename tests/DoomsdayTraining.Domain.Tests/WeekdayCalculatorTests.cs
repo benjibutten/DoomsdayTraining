@@ -76,4 +76,16 @@ public class WeekdayCalculatorTests
         diff.Should().Be(-3);
         description.Should().Contain("bakåt");
     }
+
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(3, 0, 3)]
+    [InlineData(4, 1, -3)]
+    [InlineData(-6, -1, 1)]
+    [InlineData(14, 2, 0)]
+    [InlineData(24, 3, 3)]
+    public void SplitDistance_ShouldLeaveAtMostThreeDays_WhenRemovingWholeWeeks(int difference, int weeks, int days)
+    {
+        WeekdayCalculator.SplitDistance(difference).Should().Be((weeks, days));
+    }
 }
