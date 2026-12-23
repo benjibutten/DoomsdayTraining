@@ -17,7 +17,7 @@
         Du står vid <strong>plats 4</strong> i en biorad och vet att det är en Torsdag-plats.
         Du ska hitta <strong>plats 19</strong>. Avståndet är 15 platser.
         Men raden har bara 7 unika "platstyper" (veckodagar) som upprepas.
-        Så 15 mod 7 = 1 plats frammåt – Torsdag + 1 = Fredag.
+        Så 15 mod 7 = 1 plats framåt – Torsdag + 1 = Fredag.
         <em>Det är exakt det du gör i detta sista steg!</em>
     </MudText>
 </MudPaper>
@@ -77,7 +77,7 @@ Torsdag + 1 = Fredag ✓</MudText>
         var svCulture = new System.Globalization.CultureInfo("sv-SE");
         var exDoomsdayRef = exRes.MonthDoomsdayDate.Day;
         var exDiff = exampleDate.Day - exDoomsdayRef;
-        var exDiffMod = ((exDiff % 7) + 7) % 7;
+        var exDiffMod = Math.Abs(exDiff) % 7;
         var exMInfo = MonthDoomsdayProvider.GetInfoForMonth(exampleDate.Month);
     }
     <MudText Typo="Typo.h6" Class="mb-1">📝 @exampleDate.ToString("d MMMM yyyy", svCulture)</MudText>
@@ -93,7 +93,7 @@ Torsdag + 1 = Fredag ✓</MudText>
             <tr><td>Sekelankare</td><td>@(exampleDate.Year / 100 * 100)-talet (minnesregel: FrOTS)</td><td><strong>@exRes.CenturyAnchor</strong></td></tr>
             <tr><td>Årets Doomsday</td><td>y = @(exampleDate.Year % 100), 12-metoden</td><td><strong>@exRes.YearDoomsday</strong></td></tr>
             <tr><td>Doomsday-referens i @exMInfo.MonthName</td><td>@exMInfo.Mnemonic</td><td><strong>@exDoomsdayRef/@exampleDate.Month = @exRes.YearDoomsday</strong></td></tr>
-            <tr><td>Avstånd</td><td>@exampleDate.Day − @exDoomsdayRef = @exDiff dag(ar)</td><td><strong>@exDiff dagar @(exDiff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
+            <tr><td>Avstånd</td><td>@exampleDate.Day − @exDoomsdayRef = @exDiff dag(ar)</td><td><strong>@Math.Abs(exDiff) dagar @(exDiff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
             <tr><td>Mod 7</td><td>@(Math.Abs(exDiff)) mod 7 = @exDiffMod</td><td><strong>@exDiffMod dag(ar)</strong></td></tr>
             <tr><td>Slutresultat</td><td>@exRes.YearDoomsday @(exDiff >= 0 ? "+ " : "− ")@(Math.Abs(exDiff)) (mod 7)</td><td><strong>@exRes.Weekday ✓</strong></td></tr>
         </tbody>
@@ -153,7 +153,7 @@ Torsdag + 1 = Fredag ✓</MudText>
         <MudAlert Severity="Severity.Success" Variant="Variant.Filled" ContentAlignment="HorizontalAlignment.Center" Class="mt-3">
             <MudText Typo="Typo.h6">
                 <strong>@result.Date.ToString("d MMMM yyyy", new System.Globalization.CultureInfo("sv-SE"))</strong>
-                är en <MudChip T="string" Color="Color.Surface" Size="Size.Small">@result.Weekday</MudChip>
+                är en <strong>@result.Weekday.ToString().ToLowerInvariant()</strong>
             </MudText>
         </MudAlert>
     }

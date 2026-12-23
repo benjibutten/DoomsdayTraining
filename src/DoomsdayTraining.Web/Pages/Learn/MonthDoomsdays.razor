@@ -41,12 +41,12 @@
 <MudText Typo="Typo.h6" Class="mt-4 mb-2">🔵 Udda månader: "9-till-5 på 7-Eleven"</MudText>
 <MudText Typo="Typo.body1" Class="mb-2">De udda månaderna (maj, juli, september, november) har ett fantastiskt minnestrick:</MudText>
 <MudPaper Elevation="0" Class="pa-3 mb-2" Style="font-family:monospace; background:var(--mud-palette-background-gray,#f5f5f5); border-radius:6px; text-align:center; font-size:1.1rem;">
-    5/9 &nbsp; 9/5 &nbsp; 7/11 &nbsp; 11/7
+    9/5 &nbsp; 5/9 &nbsp; 11/7 &nbsp; 7/11
 </MudPaper>
 <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">
     <strong>💡 Minnesregel: "Jag jobbar 9 till 5 på 7-Eleven"</strong><br />
-    • <strong>9-to-5:</strong> Maj den 9:e (5/9) och September den 5:e (9/5)<br />
-    • <strong>7-Eleven:</strong> Juli den 11:e (7/11) och November den 7:e (11/7)<br />
+    • <strong>9-to-5:</strong> 9 maj (9/5) och 5 september (5/9)<br />
+    • <strong>7-Eleven:</strong> 11 juli (11/7) och 7 november (7/11)<br />
     Notera mönstret: siffrorna byter plats mellan månad och dag!
 </MudAlert>
 
@@ -136,7 +136,7 @@
             var allDates = MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(month.Month, false);
             <tr>
                 <td><strong>@month.MonthName</strong></td>
-                <td>@string.Join(", ", allDates.Select(d => $"{d}:e"))</td>
+                <td>@string.Join(", ", allDates.Select(SwedishDate.Ordinal))</td>
                 <td>@allDates.Count</td>
             </tr>
         }
@@ -149,11 +149,11 @@
             <tbody>
                 <tr>
                     <td><strong>Januari (skottår)</strong></td>
-                    <td>@string.Join(", ", MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(1, true).Select(d => $"{d}:e"))</td>
+                    <td>@string.Join(", ", MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(1, true).Select(SwedishDate.Ordinal))</td>
                 </tr>
                 <tr>
                     <td><strong>Februari (skottår)</strong></td>
-                    <td>@string.Join(", ", MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(2, true).Select(d => $"{d}:e"))</td>
+                    <td>@string.Join(", ", MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(2, true).Select(SwedishDate.Ordinal))</td>
                 </tr>
             </tbody>
         </MudSimpleTable>
@@ -205,7 +205,7 @@
     @{
         var demoRef = MonthDoomsdayProvider.GetDoomsdayForMonth(demoDate.Month, LeapYearChecker.IsLeapYear(demoDate.Year));
         var demoDiff = demoDate.Day - demoRef;
-        var demoDiffMod = ((demoDiff % 7) + 7) % 7;
+        var demoDiffMod = Math.Abs(demoDiff) % 7;
         var demoMInfo = MonthDoomsdayProvider.GetInfoForMonth(demoDate.Month);
         var demoWeekday = DoomsdayAlgorithm.GetWeekday(demoDate);
         var demoYearDoomsday = YearDoomsdayCalculator.Calculate(demoDate.Year);
@@ -217,9 +217,9 @@
         <thead><tr><th>Tanken</th><th>Beräkning</th><th>Resultat</th></tr></thead>
         <tbody>
             <tr><td>Doomsday-referens i månaden</td><td>@demoMInfo.MonthName → @demoMInfo.Mnemonic</td><td><strong>@demoRef/@demoDate.Month = @demoYearDoomsday</strong></td></tr>
-            <tr><td>Avstånd till @demoDate.Day:e</td><td>@demoDate.Day − @demoRef = @demoDiff dagar</td><td><strong>@demoDiff dagar @(demoDiff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
+            <tr><td>Avstånd till @SwedishDate.Ordinal(demoDate.Day)</td><td>@demoDate.Day − @demoRef = @demoDiff dagar</td><td><strong>@Math.Abs(demoDiff) dagar @(demoDiff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
             <tr><td>Förenkla (mod 7)</td><td>|@demoDiff| mod 7 = @demoDiffMod</td><td><strong>@demoDiffMod dag(ar) @(demoDiff >= 0 ? "framåt" : "bakåt")</strong></td></tr>
-            <tr><td>Räkna från Doomsday</td><td>@demoYearDoomsday + @(demoDiff >= 0 ? "+" : "")@demoDiff (mod 7)</td><td><strong>@demoWeekday</strong></td></tr>
+            <tr><td>Räkna från Doomsday</td><td>@demoYearDoomsday @(demoDiff >= 0 ? "+" : "−") @demoDiffMod (mod 7)</td><td><strong>@demoWeekday</strong></td></tr>
         </tbody>
     </MudSimpleTable>
     <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="mt-3">

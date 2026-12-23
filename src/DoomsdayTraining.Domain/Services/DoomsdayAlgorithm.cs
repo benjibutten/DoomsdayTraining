@@ -95,10 +95,10 @@ public static class DoomsdayAlgorithm
         {
             StepNumber = stepNumber++,
             Title = "Hitta månadens Doomsday-datum",
-            Explanation = $"I {monthInfo.MonthName} är Doomsday-datumet den {doomsdayInMonth}:e. " +
+            Explanation = $"Vi utgår från {doomsdayInMonth} {monthInfo.MonthName.ToLowerInvariant()}. " +
                           $"Minnesregel: {monthInfo.Mnemonic} " +
                           $"Vi vet att {doomsdayInMonth}/{date.Month} = {yearDoomsday}.",
-            Calculation = $"{date.Month}/{doomsdayInMonth} = {yearDoomsday}",
+            Calculation = $"{doomsdayInMonth}/{date.Month} = {yearDoomsday}",
             Result = $"{doomsdayInMonth} {monthInfo.MonthName}"
         });
 

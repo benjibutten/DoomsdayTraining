@@ -22,7 +22,7 @@
         <MudItem xs="12" sm="2">
             <MudNumericField @bind-Value="day" Label="Dag" Min="1" Max="31" Variant="Variant.Outlined" />
         </MudItem>
-        <MudItem xs="12" sm="3" Class="d-flex align-end gap-2">
+        <MudItem xs="12" sm="3" Class="d-flex align-end gap-2 flex-wrap">
             <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="Calculate">Beräkna</MudButton>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SetToday">Idag</MudButton>
             <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SetRandomDate">Slumpa</MudButton>
@@ -40,7 +40,7 @@
     <MudAlert Severity="Severity.Success" Variant="Variant.Filled" Class="mb-4" ContentAlignment="HorizontalAlignment.Center">
         <MudText Typo="Typo.h6">
             <strong>@result.Date.ToString("d MMMM yyyy", culture)</strong>
-            är en <MudChip T="string" Color="Color.Surface" Size="Size.Small">@result.Weekday</MudChip>
+            är en <strong>@result.Weekday.ToString().ToLowerInvariant()</strong>
         </MudText>
     </MudAlert>
 
@@ -97,7 +97,7 @@
             var daysInMonth = DateTime.DaysInMonth(year, month);
             if (day < 1 || day > daysInMonth)
             {
-                errorMessage = $"Ogiltig dag: {month}/{day}. Månaden har {daysInMonth} dagar.";
+                errorMessage = $"Ogiltig dag: {day}/{month}. Månaden har {daysInMonth} dagar.";
                 return;
             }
             var date = new DateOnly(year, month, day);

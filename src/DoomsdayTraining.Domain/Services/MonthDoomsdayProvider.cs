@@ -20,12 +20,12 @@ namespace DoomsdayTraining.Domain.Services;
 ///   → "Jag jobbar 9–5 på 7-Eleven" (I work 9-to-5 at 7-Eleven)
 /// 
 /// Januari och februari (specialfall):
-///   Normalt år:  1/3 och 2/28
-///   Skottår:     1/4 och 2/29
+///   Normalt år:  3/1 och 28/2
+///   Skottår:     4/1 och 29/2
 ///   → "3:e januari normalt, 4:e vid skottår" (en extra dag)
 ///   → "Sista dagen i februari"
 ///
-/// Mars: 7/3 (Pi-dagen 3/14 är också en Doomsday, liksom 3/7)
+/// Mars: 7/3 (Pi-dagen 14/3 är också en Doomsday, liksom 7/3)
 ///   → "Sjunde mars" eller "Sista februari-dagen + 7"
 /// ─────────────────────────────────────────────────────
 /// </summary>
@@ -48,7 +48,7 @@ public static class MonthDoomsdayProvider
         {
             Month = 2, MonthName = "Februari", Day = 28, LeapYearDay = 29,
             Mnemonic = "Sista dagen i februari (28 eller 29 vid skottår). " +
-                       "Den sista februari alltid doomsdagen!"
+                       "I mars fortsätter du med 7, 14, 21 och 28."
         },
         new MonthDoomsdayInfo
         {
@@ -74,7 +74,7 @@ public static class MonthDoomsdayProvider
         new MonthDoomsdayInfo
         {
             Month = 7, MonthName = "Juli", Day = 11,
-            Mnemonic = "7/11 – \"7-Eleven\"! Som minilivsbutiken."
+            Mnemonic = "11/7 – 11 juli. Minns paret 11 juli och 7 november."
         },
         new MonthDoomsdayInfo
         {
@@ -94,7 +94,7 @@ public static class MonthDoomsdayProvider
         new MonthDoomsdayInfo
         {
             Month = 11, MonthName = "November", Day = 7,
-            Mnemonic = "11/7 – \"7-Eleven\" bakvänt! (7-11 → 11/7)."
+            Mnemonic = "7/11 – 7 november. Minns paret 11 juli och 7 november."
         },
         new MonthDoomsdayInfo
         {
