@@ -1,0 +1,108 @@
+using DoomsdayTraining.Domain.Services;
+using DoomsdayTraining.Domain.Study;
+
+namespace DoomsdayTraining.Domain.Tests;
+
+public class StudyTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 21);
+    private static readonly Question First = Course.Lessons[0].Questions[0];
+
+    [Fact]
+    public void LessonsHaveUniqueKeysAndOneCorrectOptionPerQuestion()
+    {
+        var questions = Course.Lessons.SelectMany(l => l.Questions).ToList();
+        Assert.Equal(questions.Count, questions.Select(q => q.Id).Distinct().Count());
+        foreach (var q in questions)
+        {
+            Assert.Contains(q.Answer, q.Options);
+            Assert.Equal(q.Options.Length, q.Options.Distinct().Count());
+            Assert.NotEmpty(q.Hint);
+            Assert.NotEmpty(q.Explanation);
+            if (q.Date is DateOnly date)
+                Assert.Equal((int)date.DayOfWeek, q.Answer);
+        }
+    }
+
+    [Fact]
+    public void MonthLessonsCoverEveryMonthAndTheTwoLeapExceptionsWithoutAmbiguousOptions()
+    {
+        var months = Course.Lessons.SelectMany(l => l.Questions).Where(q => q.Id.StartsWith("month-")).ToDictionary(q => q.Id);
+        for (var month = 1; month <= 12; month++)
+        {
+            foreach (var leap in new[] { false, true })
+            {
+                var q = months[$"month-{month}-{leap && month < 3}"];
+                var valid = MonthDoomsdayProvider.GetValidDoomsdayDatesForMonth(month, leap);
+                Assert.Equal(q.Answer, Assert.Single(q.Options.Intersect(valid)));
+            }
+        }
+    }
+
+    [Fact]
+    public void AidedOrMissedAnswersStayInTheLessonAndAreDueNow()
+    {
+        var progress = new StudyProgress();
+        progress.Record(First, false, Today);
+        Assert.False(progress.Learned(First));
+        Assert.Equal(First, Assert.Single(progress.Due(Today)));
+        Assert.Equal(First, progress.ForLesson(0).Last());
+        progress.Record(First, true, Today);
+        Assert.DoesNotContain(First, progress.ForLesson(0));
+        Assert.Empty(progress.Due(Today));
+        Assert.Equal(First, Assert.Single(progress.Due(Today.AddDays(1))));
+    }
+
+    [Fact]
+    public void EarlyPracticeDoesNotDelayReviewAndMistakesResetTheInterval()
+    {
+        var progress = new StudyProgress();
+        var day = Today;
+        foreach (var interval in new[] { 1, 3, 7, 14, 30, 30 })
+        {
+            progress.Record(First, true, day);
+            progress.Record(First, true, day);
+            day = day.AddDays(interval);
+            Assert.Empty(progress.Due(day.AddDays(-1)));
+            Assert.Equal(First, Assert.Single(progress.Due(day)));
+        }
+        progress.Record(First, false, day);
+        Assert.False(progress.Learned(First));
+        progress.Record(First, true, day);
+        Assert.Equal(First, Assert.Single(progress.Due(day.AddDays(1))));
+    }
+
+    [Fact]
+    public void MoveToFirstUnfinishedLessonUnlessLearnerChoseAnother()
+    {
+        var progress = new StudyProgress();
+        foreach (var question in Course.Lessons[0].Questions) progress.Record(question, true, Today);
+        Assert.Equal(1, progress.NextLesson());
+        progress.CurrentLesson = 5;
+        Assert.Equal(5, progress.NextLesson());
+        progress.CurrentLesson = -2;
+        Assert.Equal(1, progress.NextLesson());
+    }
+
+    [Theory]
+    [InlineData(7, "11/7")]
+    [InlineData(11, "7/11")]
+    [InlineData(5, "9/5")]
+    [InlineData(9, "5/9")]
+    public void ExplanationsUseDayBeforeMonth(int month, string reference)
+    {
+        var result = DoomsdayAlgorithm.Calculate(new DateOnly(2024, month, 1));
+        Assert.StartsWith(reference, result.Steps[3].Calculation);
+        Assert.Contains(reference, MonthDoomsdayProvider.GetInfoForMonth(month).Mnemonic);
+    }
+
+    [Theory]
+    [InlineData(2024, 12, 4, "1 steg bakåt")]
+    [InlineData(2023, 10, 19, "2 steg framåt")]
+    [InlineData(2026, 8, 15, "Veckodagen blir densamma")]
+    public void CountExplanationDropsFullWeeksAndPreservesDirection(int year, int month, int day, string expected)
+    {
+        var result = DoomsdayAlgorithm.Calculate(new DateOnly(year, month, day));
+        Assert.Contains(expected, Course.CountExplanation(result));
+    }
+}
